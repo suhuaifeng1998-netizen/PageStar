@@ -1,0 +1,4 @@
+dm5.js adapts the Keiyoushi lib-multisrc/dm5 parser under Apache-2.0.
+Reference commit 5244cf4934b6e6ef3e6213440c3e1e12d8c94c1e.
+https://github.com/keiyoushi/extensions-source/tree/5244cf4934b6e6ef3e6213440c3e1e12d8c94c1e/lib-multisrc/dm5
+The adaptation uses the Matane source API, page-specific image headers, and Chinese errors.

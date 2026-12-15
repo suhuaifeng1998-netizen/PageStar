@@ -1,0 +1,5 @@
+This extension adapts KaobeiManhua.kt and Dto.kt from Keiyoushi extensions-source.
+Reference commit 5244cf4934b6e6ef3e6213440c3e1e12d8c94c1e.
+https://github.com/keiyoushi/extensions-source/tree/5244cf4934b6e6ef3e6213440c3e1e12d8c94c1e/src/zh/kaobeimanhua
+Distributed under the Apache License, Version 2.0.
+The Matane adaptation includes current API headers, group pagination and desktop-page image decoding.

@@ -1,0 +1,5 @@
+This extension adapts DogeManga.kt and SearchDto.kt from Keiyoushi extensions-source.
+Reference commit 5244cf4934b6e6ef3e6213440c3e1e12d8c94c1e.
+https://github.com/keiyoushi/extensions-source/tree/main/src/zh/dogemanga
+Original files are distributed under the Apache License, Version 2.0.
+The Matane adaptation adds the Matane source interface, URL validation, and Chinese errors.

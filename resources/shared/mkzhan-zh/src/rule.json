@@ -1,0 +1,20 @@
+{
+  "bookSourceName": "漫客栈（正版）",
+  "bookSourceGroup": "漫画",
+  "bookSourceUrl": "https://www.mkzhan.com",
+  "ruleFindUrl": "全部::/category/?theme_id=searchPage-1\n霸总::/category/?theme_id=1&page=searchPage\n修真::/category/?theme_id=2&page=searchPage\n恋爱::/category/?theme_id=3&page=searchPage\n校园::/category/?theme_id=4&page=searchPage\n冒险::/category/?theme_id=5&page=searchPage\n搞笑::/category/?theme_id=6&page=searchPage\n生活::/category/?theme_id=7&page=searchPage\n热血::/category/?theme_id=8&page=searchPage\n架空::/category/?theme_id=9&page=searchPage\n后宫::/category/?theme_id=10&page=searchPage\n耽美::/category/?theme_id=11&page=searchPage\n玄幻::/category/?theme_id=12&page=searchPage\n悬疑::/category/?theme_id=13&page=searchPage\n恐怖::/category/?theme_id=14&page=searchPage\n灵异::/category/?theme_id=15&page=searchPage\n动作::/category/?theme_id=16&page=searchPage\n科幻::/category/?theme_id=17&page=searchPage\n战争::/category/?theme_id=18&page=searchPage\n古风::/category/?theme_id=19&page=searchPage\n穿越::/category/?theme_id=20&page=searchPage\n竞技::/category/?theme_id=21&page=searchPage\n百合::/category/?theme_id=22&page=searchPage\n励志::/category/?theme_id=23&page=searchPage\n同人::/category/?theme_id=24&page=searchPage\n真人::/category/?theme_id=26&page=searchPage",
+  "ruleSearchUrl": "/search/?keyword=searchKey",
+  "ruleSearchList": "{{result.indexOf('您搜索的内容暂时没有找到')!=-1?undefined:'class.common-comic-item'}}",
+  "ruleSearchName": "class.comic__title@tag.a@text@js:java.fns.diableList=java.fns.diableList||JSON.parse(java.ajax('https://gentle.coding.net/p/ppcat/d/ppcat/git/raw/master/disable.json'));java.fns.diableList.indexOf((result||'').replace(/\\n/g,'').trim())==-1?result:''",
+  "ruleSearchLastChapter": "class.comic-update@tag.a@text",
+  "ruleSearchCoverUrl": "tag.img.0@data-src",
+  "ruleSearchNoteUrl": "tag.a.0@href",
+  "ruleBookAuthor": "class.name@tag.a@text",
+  "ruleBookKind": "class.text.0@text",
+  "ruleIntroduce": "class.intro-total@text",
+  "ruleChapterList": "-class.chapter__list clearfix@tag.li",
+  "ruleChapterName": "tag.a@text",
+  "ruleContentUrl": "tag.a@data-hreflink",
+  "ruleBookContent": "$function getImgList(){\nvar list = html.match(/(https.*?page-\\d+)/g);\nreturn list;\n}",
+  "noPicReffer": false
+}

@@ -1,0 +1,25 @@
+{
+  "name": "@manga-reader/shared",
+  "version": "0.0.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./theme": "./src/theme.ts",
+    "./ipc/channels": "./src/ipc/channels.ts",
+    "./errors": "./src/errors.ts",
+    "./reader": "./src/reader.ts",
+    "./chapters": "./src/chapters.ts",
+    "./limit": "./src/limit.ts",
+    "./backup": "./src/backup.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "4.6.5",
+    "@matane/extension-sdk": "workspace:*"
+  }
+}

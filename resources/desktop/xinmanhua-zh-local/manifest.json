@@ -1,0 +1,23 @@
+{
+  "id": "xinmanhua-zh-local",
+  "name": "新漫画",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "nsfw": false,
+  "rateLimit": {
+    "requests": 2,
+    "perMs": 1000
+  },
+  "sources": [
+    {
+      "key": "zh",
+      "lang": "zh",
+      "name": "新漫画",
+      "validation": {
+        "status": "readable",
+        "checkedAt": "2026-11-26T15:15:34.554Z",
+        "detail": "客户端抽样：龙马的雅号，目录 62 章，本章 37 页；已解码实际图片。此结果不代表所有作品或付费章节均可读。"
+      }
+    }
+  ]
+}

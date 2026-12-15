@@ -1,0 +1,5 @@
+This extension adapts the current Kanman.kt and Dto.kt parser from Keiyoushi.
+Reference commit 5244cf4934b6e6ef3e6213440c3e1e12d8c94c1e.
+https://github.com/keiyoushi/extensions-source/tree/5244cf4934b6e6ef3e6213440c3e1e12d8c94c1e/src/zh/kanman
+Distributed under Apache-2.0.
+The adaptation uses desktop chapter links and the signed image API, with explicit locked-chapter handling.

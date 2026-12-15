@@ -1,0 +1,24 @@
+{
+  "id": "dogemanga-zh-local",
+  "name": "漫畫狗",
+  "description": "漫畫狗作品检索、目录和图片阅读，包含混合分级内容。",
+  "version": "1.0.1",
+  "apiVersion": 1,
+  "nsfw": true,
+  "rateLimit": {
+    "requests": 2,
+    "perMs": 1000
+  },
+  "sources": [
+    {
+      "key": "zh",
+      "lang": "zh",
+      "name": "漫畫狗",
+      "validation": {
+        "status": "readable",
+        "checkedAt": "2026-11-26T15:15:28.941Z",
+        "detail": "客户端抽样：鬼滅之刃，目录 206 章，本章 19 页；已解码实际图片。此结果不代表所有作品或付费章节均可读。"
+      }
+    }
+  ]
+}

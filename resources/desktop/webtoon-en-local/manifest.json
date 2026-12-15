@@ -1,0 +1,23 @@
+{
+  "id": "webtoon-en-local",
+  "name": "WEBTOON",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "nsfw": false,
+  "rateLimit": {
+    "requests": 2,
+    "perMs": 1000
+  },
+  "sources": [
+    {
+      "key": "en",
+      "lang": "en",
+      "name": "Webtoon",
+      "validation": {
+        "status": "readable",
+        "checkedAt": "2026-11-27T02:47:21.622Z",
+        "detail": "客户端抽样：Love 4 a Walk，目录 118 章，本章 68 页；已解码实际图片。此结果不代表所有作品或付费章节均可读。"
+      }
+    }
+  ]
+}

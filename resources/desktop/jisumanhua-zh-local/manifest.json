@@ -1,0 +1,34 @@
+{
+  "id": "jisumanhua-zh-local",
+  "name": "极速漫画",
+  "description": "极速漫画的作品检索、章节目录和图片解析。",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "nsfw": true,
+  "rateLimit": {
+    "requests": 2,
+    "perMs": 1000
+  },
+  "sources": [
+    {
+      "key": "mobile",
+      "lang": "zh",
+      "name": "极速漫画",
+      "validation": {
+        "status": "readable",
+        "checkedAt": "2026-11-27T02:46:58.081Z",
+        "detail": "客户端抽样：海贼王 艾斯，目录 4 章，本章 46 页；已解码实际图片。此结果不代表所有作品或付费章节均可读。"
+      }
+    },
+    {
+      "key": "desktop",
+      "lang": "zh",
+      "name": "极速漫画（PC）",
+      "validation": {
+        "status": "readable",
+        "detail": "当前客户端已通过搜索命中、非空目录、章节图片列表及真实图片像素解码的抽样验证；不代表全书或全部作品可读。",
+        "checkedAt": "2026-11-27T03:24:07.746Z"
+      }
+    }
+  ]
+}

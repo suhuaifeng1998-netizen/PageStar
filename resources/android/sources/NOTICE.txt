@@ -1,0 +1,4 @@
+host.js is adapted from Matane packages/extension-runtime/src/prelude.ts (GPL-3.0-only).
+The Android host bridges typed arrays through JNI. Original extension notices remain within each bundle.
+The public page layout in ImageRows.kt follows Keiyoushi jinmantiantang (Apache-2.0).
+Adapted for Android with bounds checks, streaming requests, direct bitmap layout and PNG output.

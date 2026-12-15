@@ -1,0 +1,24 @@
+{
+  "id": "kanman-zh-local",
+  "name": "看漫画",
+  "description": "读取当前桌面目录和签名图片接口，保留原站锁定章节标记。",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "nsfw": false,
+  "rateLimit": {
+    "requests": 2,
+    "perMs": 1000
+  },
+  "sources": [
+    {
+      "key": "zh",
+      "lang": "zh",
+      "name": "看漫画",
+      "validation": {
+        "status": "readable",
+        "checkedAt": "2026-11-26T15:15:59.461Z",
+        "detail": "客户端抽样：龙王追妻，目录 190 章，本章 6 页；已解码实际图片。此结果不代表所有作品或付费章节均可读。"
+      }
+    }
+  ]
+}

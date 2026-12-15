@@ -1,0 +1,33 @@
+{
+  "id": "sixmh-zh-local",
+  "name": "六漫画",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "nsfw": true,
+  "rateLimit": {
+    "requests": 1,
+    "perMs": 1500
+  },
+  "sources": [
+    {
+      "key": "mobile",
+      "lang": "zh",
+      "name": "六漫画",
+      "validation": {
+        "status": "readable",
+        "checkedAt": "2026-11-27T02:47:35.420Z",
+        "detail": "客户端抽样：屠龙之番，目录 1 章，本章 45 页；已解码实际图片。此结果不代表所有作品或付费章节均可读。"
+      }
+    },
+    {
+      "key": "desktop",
+      "lang": "zh",
+      "name": "六漫画（PC）",
+      "validation": {
+        "status": "readable",
+        "detail": "当前客户端已通过搜索命中、非空目录、章节图片列表及真实图片像素解码的抽样验证；不代表全书或全部作品可读。",
+        "checkedAt": "2026-11-27T03:24:24.139Z"
+      }
+    }
+  ]
+}

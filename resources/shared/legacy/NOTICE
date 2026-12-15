@@ -1,0 +1,5 @@
+The generated source configurations are derived from AcgLibrary/ppcat_store.
+https://github.com/AcgLibrary/ppcat_store
+The original source configurations are licensed under GPL-3.0.
+The adapter code converts selector and JavaScript rules to the Matane source interface.
+Generated configurations require live search, chapter and image validation before distribution.

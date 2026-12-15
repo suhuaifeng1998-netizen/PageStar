@@ -1,0 +1,23 @@
+{
+  "id": "bilibili-zh-local",
+  "name": "哔哩哔哩漫画",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "nsfw": false,
+  "rateLimit": {
+    "requests": 2,
+    "perMs": 1000
+  },
+  "sources": [
+    {
+      "key": "zh",
+      "lang": "zh",
+      "name": "哔哩漫画（正版）",
+      "validation": {
+        "status": "readable",
+        "checkedAt": "2026-11-26T15:12:06.888Z",
+        "detail": "客户端抽样：凡人修仙传，目录 423 章，本章 16 页；已解码实际图片。此结果不代表所有作品或付费章节均可读。"
+      }
+    }
+  ]
+}

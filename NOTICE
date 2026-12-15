@@ -1,0 +1,15 @@
+PageStar
+个人漫画阅读器。Android 与 Windows 定制、更新模块及本地化修改由 PageStar 维护。
+
+Based on Matane, Copyright 2026 SukunDev and contributors, GPL-3.0-only
+https://github.com/mataneorg/matane
+Upstream desktop baseline a7296e92e10b79e7c1551b4abdfdf54afb30634c.
+Public adapter material derived from AcgLibrary/ppcat_store (GPL-3.0)
+https://github.com/AcgLibrary/ppcat_store
+Keiyoushi extensions-source adaptations (Apache-2.0), including the Android page layout implementation.
+https://github.com/keiyoushi/extensions-source
+See the adjacent LICENSE and NOTICE files and the embedded notices in individual scripts.
+OpenCC dictionary license is included under android/app/src/main/resources/opencc.
+Third-party dependencies retain their own licenses. The Windows About screen includes runtime notices.
+PageStar is an independent modification, not an official build of those upstream projects.
+No rights to third-party publications or online services are conveyed.
