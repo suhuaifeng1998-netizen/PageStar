@@ -10,7 +10,8 @@ data class Chapter(val url:String,val name:String)
 data class Page(val url:String,val headers:Map<String,String> = emptyMap(),val extra:String="")
 data class Details(val book:Book,val chapters:List<Chapter>)
 data class SearchBatch(val items:List<Book>,val more:Boolean)
-data class ShelfLink(val label:String,val key:String)
+data class ShelfLink(val label:String,val key:String,val kind:String="home",val limit:Int=12)
+data class Facet(val title:String,val key:String,val values:Map<String,String>)
 enum class ReadingMode { AUTO, SINGLE, DOUBLE, WEBTOON }
 enum class PageFit { SCREEN, WIDTH, HEIGHT }
 data class ReaderPrefs(
@@ -69,6 +70,7 @@ data class Preferences(
     val reader:ReaderPrefs=ReaderPrefs(mode=ReadingMode.AUTO),val wifiPreload:Int=20,val mobilePreload:Int=20,
     val pinnedSources:List<String> = emptyList(),
     val imageServer:String="",val imageChannel:Int=0,val autoImage:Boolean=false,
+    val discoverFirst:Boolean=false,val discoveryExcluded:List<String> = emptyList(),
     val subscription:String=""
 )
 data class ShelfEntry(val book:Book,val category:String="",val position:Position?=null,val lastRead:Long=0,
@@ -93,6 +95,12 @@ data class AppState(
 )
 interface AppActions {
     fun reloadSources() {}
+    fun facets(source:Source):List<Facet> = emptyList()
+    suspend fun feed(source:Source,link:ShelfLink,page:Int,filters:Map<String,String>,refresh:Boolean):SearchBatch {
+        val books=browseSection(source,link.key,page)
+        return SearchBatch(books,books.isNotEmpty())
+    }
+    fun clearDiscovery() {}
     fun moreSearch() {}
     fun sections(source:Source):List<ShelfLink> = emptyList()
     suspend fun browseSection(source:Source,key:String,page:Int)=browse(source,page)

@@ -52,7 +52,7 @@ internal class ManualRoutes(private val delegate: CatalogEngine,private val extr
     override suspend fun searchPage(source:Source,query:String,page:Int):SearchBatch =
         api(source.id)?.search(query,page) ?: extras[source.id]?.search(query,page) ?: delegate.searchPage(source,query,page)
     override suspend fun search(source:Source,query:String,page:Int)=searchPage(source,query,page).items
-    override suspend fun popular(source:Source,page:Int) = section(source,"top",page)
+    override suspend fun popular(source:Source,page:Int) = section(source,extras[source.id]?.sections?.firstOrNull()?.key ?: "top",page)
     override fun sections(source:Source)=when{
         api(source.id)!=null -> Jinman.sections
         else -> extras[source.id]?.sections.orEmpty()
@@ -66,6 +66,10 @@ internal class ManualRoutes(private val delegate: CatalogEngine,private val extr
     private fun imageChoice()=ImageServers.preferred(options.imageServer,options.autoImage)
     override suspend fun cover(book:Book):ByteArray {
         val source=extras[book.sourceId]
+        if(source is Kuaikan && book.cover=="https://m.kuaikanmanhua.com"+book.url){
+            val card=source.search(book.title,1).items.firstOrNull{it.url==book.url} ?: error("未找到该作品的缩略图")
+            return source.picture(card.cover)
+        }
         if(source!=null)return source.picture(book.cover)
         if(book.sourceId==JM_ID && (api(JM_ID)!=null || imageChoice()!=null)){
             val url=if(api(JM_ID)!=null)"https://"+JmConfig.images.first()+"/media/albums/"+albumKey(book.url)+".jpg" else book.cover

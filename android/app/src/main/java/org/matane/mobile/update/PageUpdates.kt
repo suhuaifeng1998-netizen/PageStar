@@ -144,6 +144,7 @@ internal object PageUpdates {
             require(out.getValue(row.getString("bundle")+".js").hash()==row.getString("sha"))
         }
         require(out.getValue("host.js").contentEquals(c.assets.open("sources/host.js").use{it.readBytes()}))
+        out["discovery.json"]?.let { org.matane.mobile.parseHomes(it) }
         return out
     }
     @Synchronized fun resources(c:Context):Map<String,ByteArray> = runCatching {
@@ -158,7 +159,8 @@ internal object PageUpdates {
     suspend fun refresh(c:Context,feed:Feed):String=withContext(Dispatchers.IO){
         val m=feed.json.getJSONObject("resources").getJSONObject("android")
         val n=m.getLong("revision")
-        if(m.getInt("versionCode")!=BuildConfig.VERSION_CODE)return@withContext "请先升级应用"
+        if(m.getInt("versionCode")<BuildConfig.VERSION_CODE)return@withContext "已使用当前版本内置资源"
+        if(m.getInt("versionCode")>BuildConfig.VERSION_CODE)return@withContext "请先升级应用"
         if(n<=revision(c))return@withContext "资源已是最新"
         if(!lock.tryLock())return@withContext "正在更新"
         try{

@@ -27,7 +27,8 @@ import { AppliedFilters } from './AppliedFilters';
 import { FilterPanel } from './FilterPanel';
 import { countActive, normalize, requestFilters } from './filterState';
 import { useNarrow } from './useNarrow';
-import { MangaCardSkeleton, MangaGrid, gridStyle } from './MangaGrid';
+import discovery from './discovery.json';
+import { MangaCard, MangaCardSkeleton, MangaGrid, gridStyle } from './MangaGrid';
 import { useBrowseView } from './settings';
 import { SourceIcon } from './SourceIcon';
 import { extensionIconUrl } from '../../lib/extensions';
@@ -62,6 +63,16 @@ export function SourceBrowsePage({
   const source = sources?.find((s) => s.id === sourceId);
   const info = useQuery(sourceInfoQuery(sourceId));
   const capabilities = info.data?.capabilities ?? [];
+  const presets: Record<string, { sections: { key: string; title: string; limit: number }[] }> = discovery.sources;
+  const sections = presets[sourceId]?.sections;
+  const updates = sections?.find((section) => section.key === 'latest');
+  const highlights = useInfiniteQuery({
+    ...browseQuery(sourceId, 'latest', '', EMPTY_FILTERS),
+    enabled: tab === 'popular' && !!updates && capabilities.includes('getLatest'),
+    staleTime: 600_000,
+    retry: false,
+  });
+  const preview = highlights.data?.pages[0]?.items.slice(0, updates?.limit ?? 0) ?? [];
   const hasFilters = capabilities.includes('getFilters');
   const filterDefs = useQuery({ ...sourceFiltersQuery(sourceId), enabled: hasFilters });
   const filterList = useMemo(() => (filterDefs.data ?? []) as Filter[], [filterDefs.data]);
@@ -241,6 +252,24 @@ export function SourceBrowsePage({
                     </>
                   )}
                 </div>
+              )}
+              {tab === 'popular' && updates && capabilities.includes('getLatest') && preview.length > 0 && (
+                <section className="mb-6 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-lg font-semibold">{updates.title}</h2>
+                    <Button variant="ghost" onClick={() => onSearchChange({ ...search, tab: 'latest' })}>
+                      更多 ›
+                    </Button>
+                  </div>
+                  <div className="flex gap-4 overflow-x-auto pb-3">
+                    {preview.map((item) => (
+                      <div key={item.mangaId} className="w-32 shrink-0">
+                        <MangaCard item={item} fetchAhead={false} />
+                      </div>
+                    ))}
+                  </div>
+                  <h2 className="pt-2 text-lg font-semibold">{sections?.find((s) => s.key === 'popular')?.title ?? t('browse.tabs.popular')}</h2>
+                </section>
               )}
               <MangaGrid
                 items={unique}

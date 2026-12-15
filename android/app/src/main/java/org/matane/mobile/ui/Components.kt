@@ -158,7 +158,7 @@ internal fun Cover(book: Book, actions: AppActions, modifier: Modifier, paid:Boo
             .background(Brush.linearGradient(gradient)), contentAlignment = Alignment.Center,
     ) {
         Text(
-            book.title.take(1), color = colors.onPrimaryContainer.copy(alpha = .60f),
+            "✦", color = colors.onPrimaryContainer.copy(alpha = .60f),
             fontWeight = FontWeight.Black, fontSize = 24.sp,
         )
         if (file != null) AsyncImage(file, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)

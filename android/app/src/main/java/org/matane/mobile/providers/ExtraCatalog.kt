@@ -15,13 +15,15 @@ import java.net.URLEncoder
 internal fun term(s:String):String=URLEncoder.encode(s,"UTF-8").replace("+","%20")
 internal fun Element.art():String {
     val image=if(hasAttr("data-original")||hasAttr("data-src")) this else selectFirst("img,amp-img")?:this
-    return listOf("data-original","data-src","src").firstNotNullOfOrNull { image.absUrl(it).takeIf { u->u.startsWith("https://") } }.orEmpty()
+    return listOf("data-original","data-src","src").firstNotNullOfOrNull { attr ->
+        if(image.attr(attr).isBlank())null else image.absUrl(attr).takeIf { it.startsWith("https://") }
+    }.orEmpty()
 }
 internal abstract class Provider(val id:String,name:String,val domain:String,adult:Boolean=false) {
     val source=Source(id,name,adult)
     protected val root="https://$domain"
     private val network=Requests(500,domain)
-    open val sections = listOf("冒险","奇幻","恋爱","校园","悬疑","武侠","科幻").map { ShelfLink(it,it) }
+    open val sections = emptyList<ShelfLink>()
     protected fun absolute(path:String)=root.toHttpUrl().resolve(path)?.also {
         require(it.isHttps && it.host==domain && it.port==443 && it.username.isEmpty() && it.password.isEmpty())
     }?.toString() ?: error("地址无效")
@@ -46,7 +48,7 @@ internal abstract class Provider(val id:String,name:String,val domain:String,adu
     abstract suspend fun search(word:String,page:Int):SearchBatch
     abstract suspend fun details(book:Book):Details
     abstract suspend fun pages(chapter:Chapter):List<Page>
-    open suspend fun browse(key:String,page:Int)=search(sections.find{it.key==key}?.label?:sections.first().label,page).items
+    open suspend fun browse(key:String,page:Int):List<Book> = emptyList()
     protected fun pictures(urls:List<String>,chapter:String)=urls.distinct().filter{it.startsWith("https://")}
         .map { Page(it,mapOf("Referer" to absolute(chapter))) }.also{check(it.isNotEmpty()){"本章暂无公开图片"}}
     companion object {
@@ -61,15 +63,16 @@ internal enum class Template(val key:String,val title:String,val host:String,val
 }
 internal class HtmlProvider(private val site:Template):Provider("curated/"+site.key,site.title,site.host) {
     override val sections=when(site){
-        Template.BAOZI -> listOf(ShelfLink("最新更新","/list/new"),ShelfLink("首页推荐","/index2"))
-        Template.TUKU -> listOf(ShelfLink("人气榜","/rank/"),ShelfLink("首页推荐","/"))
+        Template.BAOZI -> listOf(ShelfLink("首页推荐","/index2"),ShelfLink("最新上架","/list/new"),ShelfLink("分类","/classify"))
+        Template.TUKU -> listOf(ShelfLink("首页推荐","/"),ShelfLink("人气榜","/rank/"),ShelfLink("最新更新","/update/"),ShelfLink("已完结","/comics-status2/"),ShelfLink("连载中","/comics-status1/"))
         Template.ZYMK -> listOf(ShelfLink("最新更新","/update/"))
     }+super.sections
     override suspend fun browse(key:String,page:Int):List<Book> {
         if(!key.startsWith('/'))return super.browse(key,page)
-        require(sections.any{it.key==key})
-        if(page>1)return emptyList()
-        val doc=doc(key)
+        val classify=site==Template.BAOZI && key.substringBefore('?')=="/classify"
+        require(classify || sections.any{it.key==key})
+        if(page>1 && !classify)return emptyList()
+        val doc=doc(if(classify) key+(if('?' in key) "&" else "?")+"page=$page" else key)
         return books(doc,when(site){
             Template.BAOZI -> "a.comics-card__poster"
             Template.TUKU -> "a[href^=/manga-]:has(img)"
@@ -79,7 +82,9 @@ internal class HtmlProvider(private val site:Template):Provider("curated/"+site.
     private fun books(d:Document,selector:String=site.cards):List<Book> = d.select(selector).mapNotNull { a->
         val href=a.absUrl("href").takeIf{it.startsWith("$root/")} ?:return@mapNotNull null
         val title=a.selectFirst(".tit")?.text()?.trim().orEmpty().ifBlank{a.attr("title").substringBefore(',').trim()}.ifBlank{a.selectFirst("img")?.attr("alt").orEmpty()}.ifBlank{a.text()}
-        if(title.isBlank()) null else Book(id,href.removePrefix(root),title,a.art())
+        val cover=a.art()
+        if(title.isBlank() || site==Template.TUKU && cover.isBlank()) null
+        else Book(id,href.removePrefix(root),title,cover)
     }.distinctBy(Book::id)
     override suspend fun search(word:String,page:Int):SearchBatch {
         if(page>1 && "{p}" !in site.path)return SearchBatch(emptyList(),false)

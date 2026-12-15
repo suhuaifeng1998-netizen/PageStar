@@ -42,7 +42,7 @@ internal fun AppState.sourceName(book: Book) = sources.find { it.id == book.sour
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BookGrid(
+internal fun BookGrid(
     groups: List<List<Book>>,
     data: AppState,
     actions: AppActions,
@@ -50,6 +50,7 @@ private fun BookGrid(
     selected: List<String> = emptyList(),
     onLongClick: ((Book) -> Unit)? = null,
     grid: LazyGridState = rememberLazyGridState(),
+    ranked:Boolean=false,
     footer: @Composable () -> Unit = {},
 ) {
     val sources = remember(data.sources) { data.sources.associateBy(Source::id) }
@@ -60,7 +61,7 @@ private fun BookGrid(
             GridCells.Fixed(columns), state = grid, contentPadding = PaddingValues(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            items(groups, key = { it.first().id }) { group ->
+            itemsIndexed(groups, key = { _,it -> it.first().id }) { index,group ->
                 val book = group.first()
                 val source = sources[book.sourceId]
                 val entry = shelf[book.id]
@@ -81,7 +82,7 @@ private fun BookGrid(
                 ) {
                     Box {
                         Cover(book, actions, Modifier.fillMaxWidth(),paid=group.any { it.hasPaidChapters() })
-                        if (badge != null) Tag(badge, Modifier.padding(6.dp))
+                        if (ranked) RankBadge(index) else if (badge != null) Tag(badge, Modifier.padding(6.dp))
                         if (source?.adult == true) Tag("18+", Modifier.align(Alignment.BottomEnd).padding(6.dp), true)
                         if (selected.isNotEmpty()) {
                             Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = if (checked) .38f else .12f)))
@@ -296,7 +297,7 @@ internal fun Sources(data: AppState, actions: AppActions, active: String?, open:
     // order, but do not anchor a different order to the previously visible row.
     val listState=key(pinned,filter) { rememberLazyListState() }
     Column(Modifier.fillMaxSize()) {
-        Heading("浏览", "${sources.size} 个来源 · 点击来源查看站内热门") {
+        Heading("浏览", "${sources.size} 个来源 · 点击来源浏览作品") {
             var menu by remember { mutableStateOf(false) }
             val reader=data.prefs.reader
             Box {
@@ -348,11 +349,23 @@ internal fun Sources(data: AppState, actions: AppActions, active: String?, open:
     }
 }
 
-internal class CatalogPages {
-    var section by mutableStateOf("")
+internal class FeedState {
     var books by mutableStateOf(emptyList<Book>())
     var page by mutableIntStateOf(0)
     var ended by mutableStateOf(false)
+    val scroll=LazyGridState()
+}
+
+internal class CatalogPages {
+    var section by mutableStateOf("")
+    var filters by mutableStateOf(emptyMap<String,String>())
+    var expanded by mutableStateOf(true)
+    val home=LazyListState()
+    private val grids=LinkedHashMap<Pair<String,Map<String,String>>,FeedState>()
+    fun grid(key:String,filters:Map<String,String>):FeedState{
+        if(grids.size>=8 && (key to filters) !in grids)grids.remove(grids.keys.first())
+        return grids.getOrPut(key to filters){FeedState()}
+    }
 }
 
 // Keep the open source across activity recreation without writing its book list into a Bundle.
@@ -377,12 +390,9 @@ internal fun SourceBooks(
     back: () -> Unit,
     select: (Book) -> Unit,
     pages: CatalogPages,
+    canBack:Boolean=true,
     search: (String) -> Unit,
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
-    var request by remember { mutableIntStateOf(if (pages.page == 0) 1 else 0) }
-    var failedPage by remember { mutableIntStateOf(0) }
-    val grid = rememberLazyGridState()
     val route = data.prefs.chosenRoute(source.id, data.routes)
     if (source.id in data.routes && route == null) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -397,53 +407,5 @@ internal fun SourceBooks(
         }
         return
     }
-    val choices=actions.sections(source)
-    val section=pages.section.ifBlank { choices.firstOrNull()?.key.orEmpty() }
-    LaunchedEffect(request,section) {
-        if (request == 0) return@LaunchedEffect
-        failedPage = 0
-        try {
-            val chunk = if (section.isBlank()) actions.browse(source,request) else actions.browseSection(source,section,request)
-            val previous = if (request == 1) emptyList() else pages.books
-            val merged = (previous + chunk).distinctBy(Book::id)
-            pages.ended = merged.size == previous.size
-            pages.books = merged
-            pages.page = request
-            if (request == 1) grid.scrollToItem(0)
-        } catch (e: CancellationException) { throw e }
-        catch (_: Exception) { failedPage = request }
-        request = 0
-    }
-    Column(Modifier.fillMaxSize()) {
-        Heading(source.name, route ?: "站内热门", back) {
-            if (source.adult && route == null) Tag("18+", warning = true)
-            RouteButton(source, data, actions)
-            IconButton({ request = 1 }, enabled = request == 0) { Icon(Icons.Rounded.Refresh, "刷新站内热门") }
-        }
-        QueryField(query, if (source.id == JM_ID) "输入漫画名或数字编号" else "在此来源搜索", { query = it }) { if (it.isNotBlank()) search(it) }
-        if(choices.isNotEmpty()) LazyRow(contentPadding=PaddingValues(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(8.dp)){
-            items(choices,key=ShelfLink::key){ item->
-                FilterChip(section==item.key,{
-                    pages.books=emptyList();pages.page=0;pages.ended=false
-                    pages.section=item.key; request=1
-                },{Text(item.label)})
-            }
-        }
-        if (request == 1 && pages.books.isNotEmpty()) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (failedPage == 1 && pages.books.isNotEmpty()) {
-            TextButton({ request = 1 }) { Text("刷新失败，点击重试") }
-        }
-        BookGrid(remember(pages.books) { pages.books.map { listOf(it) } }, data, actions, select, grid = grid) {
-            Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
-                when {
-                    request != 0 -> CircularProgressIndicator()
-                    failedPage > 1 || (failedPage == 1 && pages.books.isEmpty()) ->
-                        Notice(Icons.Rounded.CloudOff, "列表加载失败", "也可以直接在此来源搜索。", "重试") { request = failedPage }
-                    pages.books.isEmpty() -> Notice(Icons.Rounded.Explore, "暂无热门作品", "试试直接搜索漫画名。", "重试") { request = 1 }
-                    pages.ended -> Caption("已显示全部作品")
-                    else -> OutlinedButton({ request = pages.page + 1 }) { Text("加载更多") }
-                }
-            }
-        }
-    }
+    SourceHomePage(source,data,actions,pages,select,back,search,route,canBack)
 }

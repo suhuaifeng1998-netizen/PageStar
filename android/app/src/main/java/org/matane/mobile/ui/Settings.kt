@@ -257,6 +257,12 @@ internal fun Settings(data: AppState, actions: AppActions) {
                 RouteButton(source, data, actions)
             }
         }
+        item {
+            var cleared by remember { mutableStateOf(false) }
+            TextButton({actions.clearDiscovery();cleared=true},Modifier.padding(horizontal=12.dp)){
+                Text(if(cleared)"首页列表缓存已清理" else "清理首页列表缓存")
+            }
+        }
         item { Label("漫画缓存") }
         item { CacheOverview(data, cacheSize) }
         item {

@@ -1,0 +1,645 @@
+{
+  "version": 2,
+  "sources": {
+    "tencent-zh-local/zh": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "人气推荐",
+          "kind": "home",
+          "limit": 12
+        },
+        {
+          "key": "latest",
+          "title": "最近更新",
+          "kind": "latest",
+          "limit": 12
+        }
+      ]
+    },
+    "bilibili-zh-local/zh": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "站内精选",
+          "kind": "home",
+          "limit": 12
+        }
+      ]
+    },
+    "mkzhan-zh-local/zh": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "站内精选",
+          "kind": "home",
+          "limit": 12
+        }
+      ]
+    },
+    "mkzhan-zh-local/app": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "站内精选",
+          "kind": "home",
+          "limit": 12
+        }
+      ]
+    },
+    "dm5-zh-local/zh": {
+      "sections": [
+        {
+          "key": "dmFree",
+          "title": "免费作品",
+          "kind": "home",
+          "limit": 12
+        },
+        {
+          "key": "dmNew",
+          "title": "最新更新",
+          "kind": "latest",
+          "limit": 12
+        },
+        {
+          "key": "dmOngoing",
+          "title": "连载中",
+          "kind": "category",
+          "limit": 12
+        },
+        {
+          "key": "dmEnd",
+          "title": "已完结",
+          "kind": "category",
+          "limit": 12
+        }
+      ]
+    },
+    "jisumanhua-zh-local/mobile": {
+      "sections": [
+        {
+          "key": "dmFree",
+          "title": "免费作品",
+          "kind": "home",
+          "limit": 12
+        },
+        {
+          "key": "dmNew",
+          "title": "最新更新",
+          "kind": "latest",
+          "limit": 12
+        },
+        {
+          "key": "dmOngoing",
+          "title": "连载中",
+          "kind": "category",
+          "limit": 12
+        },
+        {
+          "key": "dmEnd",
+          "title": "已完结",
+          "kind": "category",
+          "limit": 12
+        }
+      ]
+    },
+    "jisumanhua-zh-local/desktop": {
+      "sections": [
+        {
+          "key": "dmFree",
+          "title": "免费作品",
+          "kind": "home",
+          "limit": 12
+        },
+        {
+          "key": "dmNew",
+          "title": "最新更新",
+          "kind": "latest",
+          "limit": 12
+        },
+        {
+          "key": "dmOngoing",
+          "title": "连载中",
+          "kind": "category",
+          "limit": 12
+        },
+        {
+          "key": "dmEnd",
+          "title": "已完结",
+          "kind": "category",
+          "limit": 12
+        }
+      ]
+    },
+    "mangabz-zh-local/bz": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "人气推荐",
+          "kind": "home",
+          "limit": 12
+        },
+        {
+          "key": "latest",
+          "title": "最近更新",
+          "kind": "latest",
+          "limit": 12
+        }
+      ],
+      "enabled": false
+    },
+    "mangabz-zh-local/xm": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "人气推荐",
+          "kind": "home",
+          "limit": 12
+        },
+        {
+          "key": "latest",
+          "title": "最近更新",
+          "kind": "latest",
+          "limit": 12
+        }
+      ],
+      "enabled": false
+    },
+    "copymanga-zh-local/web": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "人气榜",
+          "kind": "rank",
+          "limit": 10
+        },
+        {
+          "key": "copyLatest",
+          "title": "最近更新",
+          "kind": "latest",
+          "limit": 12
+        },
+        {
+          "key": "copyCategory",
+          "title": "题材精选",
+          "kind": "category",
+          "limit": 12
+        }
+      ],
+      "facets": [
+        {
+          "key": "theme",
+          "title": "题材",
+          "values": {
+            "aiqing": "恋爱",
+            "maoxian": "冒险",
+            "qihuan": "奇幻",
+            "xiaoyuan": "校园",
+            "kehuan": "科幻",
+            "xuanyi": "悬疑"
+          }
+        },
+        {
+          "key": "ordering",
+          "title": "排序",
+          "values": {
+            "popular": "人气",
+            "datetime_updated": "更新"
+          }
+        }
+      ]
+    },
+    "copymanga-zh-local/app": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "人气榜",
+          "kind": "rank",
+          "limit": 10
+        },
+        {
+          "key": "copyLatest",
+          "title": "最近更新",
+          "kind": "latest",
+          "limit": 12
+        },
+        {
+          "key": "copyCategory",
+          "title": "题材精选",
+          "kind": "category",
+          "limit": 12
+        }
+      ],
+      "facets": [
+        {
+          "key": "theme",
+          "title": "题材",
+          "values": {
+            "aiqing": "恋爱",
+            "maoxian": "冒险",
+            "qihuan": "奇幻",
+            "xiaoyuan": "校园",
+            "kehuan": "科幻",
+            "xuanyi": "悬疑"
+          }
+        },
+        {
+          "key": "ordering",
+          "title": "排序",
+          "values": {
+            "popular": "人气",
+            "datetime_updated": "更新"
+          }
+        }
+      ]
+    },
+    "krmanhua-zh-local/zh": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "新作推荐",
+          "kind": "home",
+          "limit": 12
+        },
+        {
+          "key": "latest",
+          "title": "最近更新",
+          "kind": "latest",
+          "limit": 12
+        }
+      ]
+    },
+    "mh1234-zh-local/zh": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "人气推荐",
+          "kind": "home",
+          "limit": 12
+        },
+        {
+          "key": "latest",
+          "title": "最新上架",
+          "kind": "latest",
+          "limit": 12
+        }
+      ]
+    },
+    "dongman-zh-local/mobile": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "站内精选",
+          "kind": "home",
+          "limit": 12
+        }
+      ]
+    },
+    "dongman-zh-local/desktop": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "站内精选",
+          "kind": "home",
+          "limit": 12
+        }
+      ]
+    },
+    "ppcat-91cdfacf6465bb/main": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "站内精选",
+          "kind": "home",
+          "limit": 12
+        }
+      ],
+      "enabled": false
+    },
+    "dogemanga-zh-local/zh": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "站内精选",
+          "kind": "home",
+          "limit": 12
+        }
+      ]
+    },
+    "gmanhua-zh-local/zh": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "站内精选",
+          "kind": "home",
+          "limit": 12
+        }
+      ]
+    },
+    "xinmanhua-zh-local/zh": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "站内精选",
+          "kind": "home",
+          "limit": 12
+        }
+      ]
+    },
+    "manben-zh-local/zh": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "人气推荐",
+          "kind": "home",
+          "limit": 12
+        },
+        {
+          "key": "latest",
+          "title": "最近更新",
+          "kind": "latest",
+          "limit": 12
+        }
+      ]
+    },
+    "zerobyw-zh-local/zh": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "站内精选",
+          "kind": "home",
+          "limit": 12
+        }
+      ]
+    },
+    "kanman-zh-local/zh": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "人气推荐",
+          "kind": "home",
+          "limit": 12
+        },
+        {
+          "key": "latest",
+          "title": "最近更新",
+          "kind": "latest",
+          "limit": 12
+        }
+      ]
+    },
+    "dongmanla-zh-local/zh": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "站内精选",
+          "kind": "home",
+          "limit": 12
+        }
+      ]
+    },
+    "ppcat-a5d292bd82e320/main": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "站内精选",
+          "kind": "home",
+          "limit": 12
+        },
+        {
+          "key": "region",
+          "title": "地区精选",
+          "kind": "category",
+          "limit": 12
+        }
+      ],
+      "facets": [
+        {
+          "key": "region",
+          "title": "地区",
+          "values": {
+            "japan": "日本",
+            "korea": "韩国",
+            "china": "内地",
+            "hongkong": "港台",
+            "europe": "欧美"
+          }
+        }
+      ]
+    },
+    "jinman/zh": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "人气榜",
+          "kind": "rank",
+          "limit": 10
+        }
+      ]
+    },
+    "manwa-screenshot-zh-local/main": {
+      "sections": [
+        {
+          "key": "popular",
+          "title": "人气榜",
+          "kind": "rank",
+          "limit": 10
+        },
+        {
+          "key": "newRank",
+          "title": "新番榜",
+          "kind": "rank",
+          "limit": 10
+        },
+        {
+          "key": "endRank",
+          "title": "完结榜",
+          "kind": "rank",
+          "limit": 10
+        }
+      ]
+    },
+    "curated/baozi": {
+      "sections": [
+        {
+          "key": "/index2",
+          "title": "首页推荐",
+          "kind": "home",
+          "limit": 12
+        },
+        {
+          "key": "/list/new",
+          "title": "最新上架",
+          "kind": "latest",
+          "limit": 12
+        },
+        {
+          "key": "/classify",
+          "title": "分类精选",
+          "kind": "category",
+          "limit": 12
+        }
+      ],
+      "facets": [
+        {
+          "key": "region",
+          "title": "地区",
+          "values": {
+            "cn": "国漫",
+            "jp": "日本",
+            "kr": "韩国",
+            "en": "欧美"
+          }
+        },
+        {
+          "key": "state",
+          "title": "状态",
+          "values": {
+            "serial": "连载中",
+            "pub": "已完结"
+          }
+        },
+        {
+          "key": "type",
+          "title": "题材",
+          "values": {
+            "lianai": "恋爱",
+            "gufeng": "古风",
+            "mouxian": "冒险",
+            "xuanyi": "悬疑",
+            "juqing": "剧情",
+            "kehuan": "科幻",
+            "qihuan": "奇幻",
+            "wuxia": "武侠",
+            "rexie": "热血",
+            "gaoxiao": "搞笑",
+            "dushi": "都市",
+            "richang": "日常"
+          }
+        }
+      ]
+    },
+    "curated/tuku": {
+      "sections": [
+        {
+          "key": "/",
+          "title": "首页推荐",
+          "kind": "home",
+          "limit": 12
+        },
+        {
+          "key": "/rank/",
+          "title": "人气榜",
+          "kind": "rank",
+          "limit": 10
+        },
+        {
+          "key": "/update/",
+          "title": "最近更新",
+          "kind": "latest",
+          "limit": 12
+        },
+        {
+          "key": "/comics-status1/",
+          "title": "连载中",
+          "kind": "category",
+          "limit": 12
+        },
+        {
+          "key": "/comics-status2/",
+          "title": "已完结",
+          "kind": "category",
+          "limit": 12
+        }
+      ]
+    },
+    "curated/zymk": {
+      "sections": [
+        {
+          "key": "/update/",
+          "title": "最近更新",
+          "kind": "latest",
+          "limit": 12
+        }
+      ]
+    },
+    "curated/kuaikan": {
+      "sections": [
+        {
+          "key": "kkHome",
+          "title": "首页推荐",
+          "kind": "home",
+          "limit": 12
+        },
+        {
+          "key": "kkRank",
+          "title": "排行榜",
+          "kind": "rank",
+          "limit": 10
+        }
+      ]
+    },
+    "curated/zaiman": {
+      "sections": [
+        {
+          "key": "zUpdate",
+          "title": "最近更新",
+          "kind": "latest",
+          "limit": 12
+        },
+        {
+          "key": "zRank",
+          "title": "人气榜",
+          "kind": "rank",
+          "limit": 12
+        }
+      ]
+    },
+    "jinman/api": {
+      "sections": [
+        {
+          "key": "top",
+          "title": "热门",
+          "kind": "rank",
+          "limit": 10
+        },
+        {
+          "key": "latest",
+          "title": "最新",
+          "kind": "latest",
+          "limit": 12
+        },
+        {
+          "key": "week",
+          "title": "周榜",
+          "kind": "rank",
+          "limit": 10
+        },
+        {
+          "key": "month",
+          "title": "月榜",
+          "kind": "rank",
+          "limit": 10
+        },
+        {
+          "key": "韓漫",
+          "title": "韩漫",
+          "kind": "category",
+          "limit": 12
+        },
+        {
+          "key": "單本",
+          "title": "单本",
+          "kind": "category",
+          "limit": 12
+        },
+        {
+          "key": "短篇",
+          "title": "短篇",
+          "kind": "category",
+          "limit": 12
+        }
+      ]
+    }
+  }
+}

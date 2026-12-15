@@ -152,7 +152,7 @@ private fun Home(state: AppState, actions: AppActions) {
                 val catalogKey = "catalog-${target.id}-${data.prefs.selectedRoutes[target.id]}"
                 holder.SaveableStateProvider(catalogKey) {
                     val pages = remember(catalogKey) { catalog.open(catalogKey) }
-                    SourceBooks(target, data, actions, ::back, ::select, pages) { query ->
+                    SourceBooks(target, data, actions, ::back, ::select, pages,chosen==null) { query ->
                         globalSearch()
                         actions.search(query, target)
                     }
@@ -163,7 +163,7 @@ private fun Home(state: AppState, actions: AppActions) {
                     when (tab) {
                         Tab.Shelf -> Shelf(data, actions, ::select, ::globalSearch) { personal(Section.Categories) }
                         Tab.Search -> Search(data, actions, ::select)
-                        Tab.Browse -> Sources(data, actions, sourceId, open = { sourceId = it.id }) { target ->
+                        Tab.Browse -> BrowseRoot(data, actions, sourceId, ::select, open = { sourceId = it.id }) { target ->
                             globalSearch()
                             actions.search("", target)
                         }

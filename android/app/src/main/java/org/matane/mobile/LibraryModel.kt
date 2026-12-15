@@ -21,7 +21,10 @@ class LibraryModel(application:Application):AndroidViewModel(application),AppAct
     private val store=app.store
     private val engine=app.engine
     private val files=app.files
-    private val live=MutableStateFlow(AppState(sources=engine.sources,routes=engine.routes,cachePath=files.cachePath))
+    private val discovery by lazy { Discovery(app,engine) }
+    // Keep saved books resolvable, even if a source is suspended for new searches.
+    private fun availableSources()=engine.sources.filter(discovery::enabled)
+    private val live=MutableStateFlow(AppState(sources=availableSources(),routes=engine.routes,cachePath=files.cachePath))
     val state=live.asStateFlow()
     private val active=MutableStateFlow<ReaderSession?>(null)
     val reader=active.asStateFlow()
@@ -104,9 +107,10 @@ class LibraryModel(application:Application):AndroidViewModel(application),AppAct
     }
     override fun dismissError(){live.update {it.copy(error=null)}}
     override fun reloadSources(){
+        clearDiscovery()
         stopSearch()
         recent.clear()
-        live.update{it.copy(sources=engine.sources,query="",results=emptyList(),searchSourceId=null,canLoadMore=false)}
+        live.update{it.copy(sources=availableSources(),query="",results=emptyList(),searchSourceId=null,canLoadMore=false)}
     }
     override fun installUpdates(uri:android.net.Uri){perform{
         val version=withContext(Dispatchers.IO){org.matane.mobile.rules.RuleUpdates.install(app,uri)}
@@ -119,7 +123,7 @@ class LibraryModel(application:Application):AndroidViewModel(application),AppAct
         stopSearch()
         val term=java.text.Normalizer.normalize(query.trim(),java.text.Normalizer.Form.NFKC)
         val snapshot=live.value
-        cursors=engine.sources.filter{(source==null || source.id==it.id) && snapshot.searchable(it)}.map(::SearchCursor)
+        cursors=snapshot.sources.filter{(source==null || source.id==it.id) && snapshot.searchable(it)}.map(::SearchCursor)
         live.update{it.copy(query=term,searchSourceId=source?.id,results=emptyList(),searchTotal=cursors.size,
             searched=0,searching=false,canLoadMore=false,searchFailed=0)}
         if(term.isNotEmpty()) runPage(true)
@@ -219,7 +223,11 @@ class LibraryModel(application:Application):AndroidViewModel(application),AppAct
         }
         error("未能验证公开章节")
     }
-    override fun sections(source:Source)=engine.sections(source)
+    override fun sections(source:Source)=discovery.sections(source)
+    override fun facets(source:Source)=discovery.facets(source)
+    override suspend fun feed(source:Source,link:ShelfLink,page:Int,filters:Map<String,String>,refresh:Boolean)=
+        withContext(Dispatchers.IO){discovery.load(source,link,page,filters,refresh)}
+    override fun clearDiscovery()=discovery.clear()
     override suspend fun browseSection(source:Source,key:String,page:Int)=withContext(Dispatchers.IO){engine.section(source,key,page)}
     private fun remember(details:Details) {
         if(recent.size>60) recent.clear()

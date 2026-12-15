@@ -102,6 +102,7 @@ internal class CssProvider(val rule:JSONObject):Provider(
     private val toc=rule.getJSONObject("ruleToc")
     private val content=rule.getJSONObject("ruleContent").getString("content")
     private val explore=rule.optString("exploreUrl","")
+    override val sections = if(explore.isBlank()) emptyList() else listOf(ShelfLink("站内推荐","explore"))
     private fun selector(value:String):String {
         val css=value.removePrefix("@css:").replace(Regex("""(^|@)class\."""),"$1.")
             .replace(Regex("""(^|@)id\."""),"$1#").replace(Regex("""(^|@)tag\."""),"$1").replace('@',' ')
