@@ -20,15 +20,15 @@
       "appVersion": "1.2.0"
     }
   },
-  "serial": 1797316447,
+  "serial": 1797321787,
   "android": {
     "file": "PageStar.apk",
-    "size": 18377922,
-    "sha256": "d0107416ee310db87d53de3ec2509b28ec55d60f9007609dda070827fae70bce",
-    "release": "android-v1.9.0",
-    "version": "1.9.0",
-    "versionCode": 11,
-    "notes": "支持在线检查更新和签名校验。"
+    "size": 18431245,
+    "sha256": "bd1ea4ae00e0749388d4b82f159effce48cdcb3953a5cfa0bec3f92eb022cde0",
+    "release": "android-v1.10.0",
+    "version": "1.10.0",
+    "versionCode": 12,
+    "notes": "优化浏览、分类筛选和列表加载。"
   },
   "windows": {
     "file": "PageStar-Setup.exe",
