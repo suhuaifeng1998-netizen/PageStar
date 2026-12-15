@@ -1,0 +1,42 @@
+[
+  {
+    "serial": 1797316447,
+    "android": {
+      "file": "PageStar.apk",
+      "size": 18377922,
+      "sha256": "d0107416ee310db87d53de3ec2509b28ec55d60f9007609dda070827fae70bce",
+      "release": "android-v1.9.0",
+      "version": "1.9.0",
+      "versionCode": 11,
+      "notes": "支持在线检查更新和签名校验。"
+    },
+    "windows": {
+      "file": "PageStar-Setup.exe",
+      "size": 133012962,
+      "sha256": "17908afd6212d6998d8b0a0497cc817cae03af3b9c9f1f31a98ecc1b3d131a88",
+      "release": "windows-v1.2.0",
+      "version": "1.2.0",
+      "notes": "支持在线检查更新和签名校验。"
+    },
+    "resources": {
+      "android": {
+        "file": "android-resources.zip",
+        "size": 234750,
+        "sha256": "8f6f0b9f033ef686f0a193cf63058fca12d94db706a9b7eeb77fca77498c8f74",
+        "release": "resources-2026121501",
+        "revision": 2026121501,
+        "tree": "2f2c71687845f2dbd55fa4c446913810424acf84ef43a96a402a6586d3123e23",
+        "versionCode": 11
+      },
+      "desktop": {
+        "file": "desktop-resources.zip",
+        "size": 405971,
+        "sha256": "c4e2bca76f06d0a22a3ec7ab35c7a8fa6fbc99f2726db39b50553374f5572297",
+        "release": "resources-2026121501",
+        "revision": 2026121501,
+        "tree": "fa759a25a0ed1b3df592d19b8338c07f50b8575de70216c7da267e6eeec08add",
+        "appVersion": "1.2.0"
+      }
+    }
+  }
+]
