@@ -118,5 +118,45 @@
         "appVersion": "1.2.0"
       }
     }
+  },
+  {
+    "serial": 1797390467,
+    "android": {
+      "file": "PageStar.apk",
+      "size": 18464013,
+      "sha256": "51a580e4529e98d802882b5d3d3a934c5821b3ef5cd6692ef926a5906904bb99",
+      "release": "android-v1.11.0",
+      "version": "1.11.0",
+      "versionCode": 14,
+      "notes": "合并浏览与搜索，增加作者查找、每日更新提醒和缓存管理，优化大屏阅读。"
+    },
+    "windows": {
+      "file": "PageStar-Setup.exe",
+      "size": 133012962,
+      "sha256": "17908afd6212d6998d8b0a0497cc817cae03af3b9c9f1f31a98ecc1b3d131a88",
+      "release": "windows-v1.2.0",
+      "version": "1.2.0",
+      "notes": "支持在线检查更新和签名校验。"
+    },
+    "resources": {
+      "android": {
+        "file": "android-resources.zip",
+        "size": 236201,
+        "sha256": "cb701b2748aac232fbfbec6deb7c23db4170c527e58a37a3aa3a7517383c8f4d",
+        "release": "resources-2026121602",
+        "revision": 2026121602,
+        "tree": "dd58383e0011e86b36f92aa19f7ee83b8613305af8fcb207927d2b3f448b548e",
+        "versionCode": 14
+      },
+      "desktop": {
+        "file": "desktop-resources.zip",
+        "size": 405971,
+        "sha256": "c4e2bca76f06d0a22a3ec7ab35c7a8fa6fbc99f2726db39b50553374f5572297",
+        "release": "resources-2026121501",
+        "revision": 2026121501,
+        "tree": "fa759a25a0ed1b3df592d19b8338c07f50b8575de70216c7da267e6eeec08add",
+        "appVersion": "1.2.0"
+      }
+    }
   }
 ]
