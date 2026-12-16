@@ -71,6 +71,7 @@ internal fun QueryField(
     query: String,
     hint: String,
     onChange: (String) -> Unit,
+    modifier: Modifier=Modifier,
     onSearch: ((String) -> Unit)? = null,
 ) {
     val focus = LocalFocusManager.current
@@ -80,7 +81,7 @@ internal fun QueryField(
     }
     TextField(
         query, onChange, singleLine = true,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
         placeholder = { Text(hint, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { Icon(Icons.Rounded.Search, null) },
         trailingIcon = {

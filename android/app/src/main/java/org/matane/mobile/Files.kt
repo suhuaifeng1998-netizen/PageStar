@@ -46,7 +46,14 @@ class LibraryFiles(private val app:MataneApp,private val engine:CatalogEngine=ap
     private val chapterLocks = Array(32){Mutex()}
     // All clients of the app-private directory must serialize trimming and atomic writes.
     // A previous client's deferred trim can still be running when a reader is recreated.
-    private companion object { val cleanup = Mutex() }
+    private companion object {
+        val cleanup = Mutex()
+        const val lifetime = 48L * 60 * 60 * 1000
+    }
+    private suspend fun expired(file:File,book:Book):Boolean {
+        if(System.currentTimeMillis()-file.lastModified()<lifetime)return false
+        return store.dao.get(book.id)?.record?.decode<ShelfEntry>()?.favorite!=true
+    }
     // A pending request for a cleared book must not recreate its files. Unrelated requests
     // keep their original revision and can finish even during a per-book cleanup.
     private data class Revision(val owner:String,val number:Long)
@@ -65,7 +72,6 @@ class LibraryFiles(private val app:MataneApp,private val engine:CatalogEngine=ap
     private data class Label(val title:String,val sourceId:String)
     private val labels=mutableMapOf<String,Label>()
     private val oldCoverOwners=mutableMapOf<String,String>()
-    private var indexedShelf=false
     private val unmatched="legacy"
     private val parallel = kotlinx.coroutines.sync.Semaphore(2)
     private val coverSlots = kotlinx.coroutines.sync.Semaphore(4)
@@ -142,18 +148,21 @@ class LibraryFiles(private val app:MataneApp,private val engine:CatalogEngine=ap
         return page
     }
 
-    private suspend fun cached(dest:File,old:File,version:Revision,visible:Book?,pageCount:()->Int?={null},fetch:suspend ()->ByteArray):File {
+    private suspend fun cached(book:Book,dest:File,old:File,version:Revision,visible:Book?,pageCount:()->Int?={null},fetch:suspend ()->ByteArray):File {
         return guard(dest.path).withLock {
-            if(dest.isFile && dest.length()>0) {
-                val changed=cleanup.withLock {
-                    checkCurrent(version)
+            val hit=cleanup.withLock {
+                checkCurrent(version)
+                if(!dest.isFile || dest.length()==0L || expired(dest,book))null
+                else {
                     dest.setLastModified(System.currentTimeMillis())
                     visible!=null && labels.put(version.owner,Label(visible.title,visible.sourceId))==null
                 }
-                if(changed) scheduleTrim()
+            }
+            if(hit!=null) {
+                if(hit) scheduleTrim()
                 return@withLock dest
             }
-            val migrated=old.takeIf {it.isFile && it.length()>0}?.let {
+            val migrated=old.takeIf {it.isFile && it.length()>0 && !expired(it,book)}?.let {
                 runCatching { it.readBytes().also(::checkPixels) }.getOrNull()
             }
             val data=migrated ?: fetch().also(::checkPixels)
@@ -178,7 +187,7 @@ class LibraryFiles(private val app:MataneApp,private val engine:CatalogEngine=ap
         val version=revision(b)
         val id=key("cover|"+b.id+b.cover)
         val old=File(oldCovers,"$id.img").takeIf{it.isFile} ?: File(legacy,id)
-        cached(File(books,"${version.owner}/covers/$id.img"),old,version,b.takeUnless{incognito}){
+        cached(b,File(books,"${version.owner}/covers/$id.img"),old,version,b.takeUnless{incognito}){
             coverSlots.withPermit { coverThumbnail(engine.cover(b)) }
         }
     }
@@ -204,7 +213,7 @@ class LibraryFiles(private val app:MataneApp,private val engine:CatalogEngine=ap
         val old=File(legacy,key(b.id+"|"+c.url+"|"+index))
         val target=existingPage(dir,b,c,index,false)
         val listSize=resolved.get(dir.path)?.pages?.size ?: count(dir)
-        cached(target,old,version,b.takeUnless{incognito},{resolved.get(dir.path)?.pages?.size ?: listSize}) {
+        cached(b,target,old,version,b.takeUnless{incognito},{resolved.get(dir.path)?.pages?.size ?: listSize}) {
             val actual=pageReference(b,c,index,page,version)
             try {engine.image(b,actual)}
             catch (e:Exception){
@@ -220,20 +229,19 @@ class LibraryFiles(private val app:MataneApp,private val engine:CatalogEngine=ap
         if(trim?.isActive==true)return
         trim=app.scope.launch {delay(1000);trimCache()}
     }
-    suspend fun trimCache(clear:Boolean=false):Long=updateCache(clear)
+    suspend fun trimCache(clear:Boolean=false,keepShelf:Boolean=false):Long=updateCache(clear,keepShelf=keepShelf)
     suspend fun clearBookCache(key:String) {
         require(key==unmatched || key.matches(Regex("[0-9a-f]{64}"))) {"缓存标识无效"}
         updateCache(clear=true,only=key)
     }
-    private suspend fun indexShelf() {
-        store.entries.first().forEach { entry ->
+    private fun indexShelf(shelf:List<ShelfEntry>) {
+        shelf.forEach { entry ->
             val b=entry.book
             val id=key(b.id)
             if(entry.favorite || entry.lastRead>0 || entry.position!=null || entry.bookmarks.isNotEmpty())
                 labels.putIfAbsent(id,Label(b.title,b.sourceId))
             if(b.cover.isNotBlank()) oldCoverOwners[key("cover|"+b.id+b.cover)]=id
         }
-        indexedShelf=true
     }
     private fun owner(file:File):String {
         val dir=file.parentFile
@@ -253,13 +261,17 @@ class LibraryFiles(private val app:MataneApp,private val engine:CatalogEngine=ap
         labels.keys.retainAll(grouped.mapTo(mutableSetOf()){it.key})
         return CacheStats(grouped.sumOf{it.bytes},grouped.sumOf{it.pages},grouped.sumOf{it.covers},grouped)
     }
-    private suspend fun updateCache(clear:Boolean,only:String?=null):Long=withContext(Dispatchers.IO){
+    private suspend fun updateCache(clear:Boolean,only:String?=null,keepShelf:Boolean=false):Long=withContext(Dispatchers.IO){
         val configured=if(clear) 0 else store.preferences.first().cacheMb
         val limit=if(clear) 0L else if(configured<=0) Long.MAX_VALUE else configured*1048576L
         cleanup.withLock {
+            val shelf=if(!clear || keepShelf || only!=null)store.entries.first() else emptyList()
+            val protected=shelf.asSequence().filter{it.favorite}.map{key(it.book.id)}.toHashSet()
             if(clear && only==null) {
+                val keep=protected.associateWith{clearedBooks[it] ?: clearedAll}
                 clearedAll=++serial
                 clearedBooks.clear()
+                clearedBooks.putAll(keep)
                 resolved.evictAll()
             } else if(only!=null) {
                 clearedBooks[only]=++serial
@@ -267,29 +279,32 @@ class LibraryFiles(private val app:MataneApp,private val engine:CatalogEngine=ap
             }
             val dirs=listOf(cache,legacy)
             val entries=dirs.asSequence().flatMap{it.walkTopDown()}.filter{it.isFile}.toList()
-            if(!indexedShelf && entries.isNotEmpty() && (!clear || only!=null)) indexShelf()
+            indexShelf(shelf)
+            val cutoff=System.currentTimeMillis()-lifetime
             val selected=if(only==null) entries else entries.filter {owner(it)==only}
-            var size=if(configured>0) selected.sumOf{it.length()} else 0L
-            if(size>limit || clear) {
-                val images=selected.filter {it.name!="count" && it.extension!="tmp"}
-                for (f in if(clear) images else images.sortedBy{it.lastModified()}) {
-                    if(!clear && size<=limit) break
-                    val bytes=if(clear) 0L else f.length()
-                    if(f.delete()) size-=bytes
-                }
+            // Automatic TTL and capacity limits apply only outside the shelf.
+            // Explicit manual deletion remains possible, including for individual books.
+            val eligible=if(clear && !keepShelf)selected else selected.filterNot{owner(it) in protected}
+            var size=if(configured>0)eligible.sumOf{it.length()} else 0L
+            val images=eligible.filter{it.name!="count" && it.extension!="tmp"}
+            var deleted=false
+            for(f in if(size>limit)images.sortedBy{it.lastModified()} else images){
+                if(!clear && size<=limit && f.lastModified()>cutoff)continue
+                val bytes=f.length()
+                if(f.delete()) {size-=bytes;deleted=true}
             }
-            selected.filter {it.extension=="tmp" || (it.name=="count" &&
+            eligible.filter {it.extension=="tmp" || (it.name=="count" &&
                 (clear || it.parentFile?.list()?.none {name->name.endsWith(".img")}==true))}.forEach {it.delete()}
             if(only!=null) {
                 selected.mapNotNull {it.parentFile}.distinct().filter {it.parentFile?.parentFile==books}
                     .forEach {it.delete()}
                 if(only!=unmatched) File(books,only).delete()
-            } else if(clear || configured>0) dirs.forEach{dir->
+            } else if(clear || deleted) dirs.forEach{dir->
                 dir.walkBottomUp().filter {it.isDirectory && it!=dir}.forEach{it.delete()}
             }
             val remaining=entries.filter{it.isFile}
             stats.value=summarize(remaining)
-            check(!clear || remaining.none {only==null || owner(it)==only}){"有文件正在使用，未全部清理，请重试"}
+            check(!clear || remaining.none {(only==null || owner(it)==only) && (!keepShelf || owner(it) !in protected)}){"有文件正在使用，未全部清理，请重试"}
             stats.value.bytes
         }
     }
@@ -366,7 +381,7 @@ class LibraryFiles(private val app:MataneApp,private val engine:CatalogEngine=ap
         val dir=chapterRoot(b,c)
         val dest=existingPage(dir,b,c,i,false)
         return guard(dest.path).withLock {
-            val hit=cleanup.withLock {dest.takeIf {it.isFile && it.length()>0}?.readBytes()}
+            val hit=cleanup.withLock {dest.takeIf {it.isFile && it.length()>0 && !expired(it,b)}?.readBytes()}
             if (hit!=null) return@withLock hit
             val reference=pageReference(b,c,i,page,revision(b))
             engine.image(b,reference).also(::checkPixels)

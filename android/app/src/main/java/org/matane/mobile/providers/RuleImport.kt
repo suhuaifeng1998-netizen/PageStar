@@ -148,9 +148,9 @@ internal class CssProvider(val rule:JSONObject):Provider(
         return SearchBatch(rows,rows.isNotEmpty() && "{{page}}" in query)
     }
     override suspend fun browse(key:String,page:Int)=if(explore.isBlank())super.browse(key,page) else fetch(explore.replace("{{page}}",page.toString()))
-    override suspend fun details(book:Book)=Details(book,doc(book.url).select(selector(toc.getString("chapterList"))).map{row->
+    override suspend fun details(book:Book)=doc(book.url).let { page-> Details(book.withDocument(page),page.select(selector(toc.getString("chapterList"))).map{row->
         Chapter(local(field(row,toc.getString("chapterUrl"))),field(row,toc.getString("chapterName")))
-    }.filter{it.name.isNotBlank()}.distinctBy(Chapter::url))
+    }.filter{it.name.isNotBlank()}.distinctBy(Chapter::url)) }
     override suspend fun pages(chapter:Chapter)=pictures(doc(chapter.url).select(selector(content.substringBeforeLast('@'))).mapNotNull{
         runCatching{local(it.absUrl(content.substringAfterLast('@')))}.getOrNull()
     },chapter.url)

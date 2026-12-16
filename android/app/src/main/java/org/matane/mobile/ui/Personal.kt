@@ -44,10 +44,7 @@ internal fun Profile(data: AppState, actions: AppActions, active: Section?, open
         items(Section.entries) { item ->
             val summary = when (item) {
                 Section.History -> "${data.shelf.count { it.position != null }} 部"
-                Section.Bookmarks -> "${data.shelf.sumOf { it.bookmarks.size }} 个书签"
                 Section.Downloads -> "${data.downloads.count { it.status == TaskStatus.DONE }} 话已下载"
-                Section.Categories -> "${data.categories.size} 个分类"
-                Section.Private -> "仅在此处查看隐藏的收藏"
                 Section.Settings -> "外观、阅读、来源与缓存"
             }
             Entry(item.label, summary, { open(item) }, { Icon(item.icon, null, tint = MaterialTheme.colorScheme.primary) },compact=true) {
@@ -78,30 +75,6 @@ private fun rememberOpenPosition(actions: AppActions, select: (Book) -> Unit): (
 }
 
 @Composable
-internal fun QuickAccess(data: AppState, actions: AppActions, select: (Book) -> Unit, open: (Section) -> Unit) {
-    val recent = data.shelf.filter { it.position != null }.sortedByDescending { it.lastRead }.take(4)
-    Column(Modifier.fillMaxSize()) {
-        val read = rememberOpenPosition(actions, select)
-        LazyColumn {
-            item { Heading("继续阅读") }
-            if (recent.isEmpty() || data.prefs.incognito) item {
-                Notice(Icons.AutoMirrored.Rounded.MenuBook, if (data.prefs.incognito) "无痕阅读已开启" else "选一本漫画", "在左侧选择作品，即可在这里查看简介和目录。")
-            } else items(recent) { entry ->
-                val pos = entry.position!!
-                Entry(
-                    entry.book.title, "${entry.chapterNames[pos.chapterUrl] ?: data.sourceName(entry.book)} · 第 ${pos.page + 1} 页",
-                    { read(entry.book, pos) }, { Cover(entry.book, actions, Modifier.width(54.dp)) },
-                ) { Icon(Icons.Rounded.PlayArrow, "继续阅读") }
-            }
-            item { HorizontalDivider(Modifier.padding(16.dp)) }
-            items(listOf(Section.Bookmarks, Section.Downloads, Section.History)) { target ->
-                Entry(target.label, "", { open(target) }, { Icon(target.icon, null) })
-            }
-        }
-    }
-}
-
-@Composable
 internal fun PersonalPage(
     section: Section, data: AppState, actions: AppActions, back: () -> Unit, select: (Book) -> Unit,
 ) {
@@ -113,77 +86,33 @@ internal fun PersonalPage(
             }
         }
         when (section) {
-            Section.Private -> {
-                val hidden=data.shelf.filter { it.favorite && it.privateShelf }.sortedByDescending { it.lastRead }
-                LazyColumn {
-                    if(hidden.isEmpty()) item { Notice(Icons.Rounded.Lock,"尚无隐私收藏","长按书架作品，点锁形按钮移入。此分组仅隐藏展示，不加密文件。") }
-                    items(hidden,key={it.book.id}) { entry ->
-                        Entry(entry.book.title,data.sourceName(entry.book),{select(entry.book)},
-                            {Cover(entry.book,actions,Modifier.width(58.dp))}) {
-                            TextButton({actions.privacy(entry.book,false)}) { Text("移回书架") }
-                        }
-                    }
-                }
-            }
             Section.Settings -> Settings(data, actions)
-            Section.Categories -> Categories(data, actions)
             Section.Downloads -> Downloads(data, actions, select)
-            Section.History, Section.Bookmarks -> {
+            Section.History -> {
                 val read = rememberOpenPosition(actions, select)
-                val history = section == Section.History
                 val rows = data.shelf.sortedByDescending(ShelfEntry::lastRead).flatMap { e ->
-                    val positions = if (history) listOfNotNull(e.position) else e.bookmarks
+                    val positions = listOfNotNull(e.position)
                     positions.map { e to it }
                 }
                 LazyColumn {
-                    if (rows.isEmpty()) item { Notice(section.icon, if (history) "还没有阅读记录" else "还没有书签") }
+                    if (rows.isEmpty()) item { Notice(section.icon, "还没有阅读记录") }
                     items(rows) { (entry, pos) ->
                         val book = entry.book
                         val date = entry.lastRead.date()
                         val chapter = entry.chapterNames[pos.chapterUrl]
                             ?: data.downloads.find { it.book.id == book.id && it.chapter.url == pos.chapterUrl }?.chapter?.name
-                        val label = listOfNotNull(chapter, "第 ${pos.page + 1} 页", if (history) date else data.sourceName(book)).joinToString(" · ")
+                        val label = listOfNotNull(chapter, "第 ${pos.page + 1} 页", date).joinToString(" · ")
                         Entry(book.title, label, { read(book, pos) }, { Cover(book, actions, Modifier.width(48.dp)) }) {
                             IconButton({ select(book) }) { Icon(Icons.AutoMirrored.Rounded.List, "查看目录") }
                             IconButton({
-                                if (history) actions.removeHistory(book) else actions.removeBookmark(book, pos)
-                            }) { Icon(Icons.Rounded.Close, if (history) "删除此记录" else "删除此书签") }
+                                actions.removeHistory(book)
+                            }) { Icon(Icons.Rounded.Close, "删除此记录") }
                         }
                     }
                 }
             }
         }
         if (clear) Confirm("清空阅读历史？", "将删除所有作品的阅读记录和续读位置。", "清空", { clear = false }, actions::clearHistory)
-    }
-}
-
-@Composable
-private fun Categories(data: AppState, actions: AppActions) {
-    var name by rememberSaveable { mutableStateOf("") }
-    var remove by rememberSaveable { mutableStateOf<String?>(null) }
-    LazyColumn {
-        item {
-            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    name, { name = it.take(30) }, Modifier.weight(1f), label = { Text("分类名称") }, singleLine = true,
-                    isError = name.trim() in data.categories,
-                )
-                TextButton({
-                    actions.addCategory(name.trim()); name = ""
-                }, enabled = name.isNotBlank() && name.trim() !in data.categories) { Text("新增") }
-            }
-            Caption("长按书架中的作品，可批量移动到分类。", Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-        }
-        items(data.categories) { title ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(title, Modifier.weight(1f))
-                Caption("${data.shelf.count { it.favorite && it.category == title }} 部")
-                IconButton({ remove = title }) { Icon(Icons.Rounded.DeleteOutline, "删除分类") }
-            }
-        }
-    }
-    remove?.let { title ->
-        Confirm("删除「$title」？", "分类中的作品将移至「未分类」。", "删除", { remove = null }) { actions.deleteCategory(title) }
     }
 }
 

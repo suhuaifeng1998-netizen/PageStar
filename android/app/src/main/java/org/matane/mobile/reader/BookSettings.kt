@@ -46,7 +46,7 @@ private fun <T> Options(values: List<Pair<T,String>>, current: T, modifier: Modi
     Row(modifier.selectableGroup().clip(RoundedCornerShape(15.dp)).background(colors.surfaceContainerHigh).padding(3.dp)) {
         for ((value, title) in values) {
             val active = current == value
-            Box(Modifier.weight(1f).heightIn(min = 42.dp).clip(RoundedCornerShape(12.dp))
+            Box(Modifier.weight(1f).heightIn(min = if(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=600)48.dp else 42.dp).clip(RoundedCornerShape(12.dp))
                 .then(if (active) Modifier.background(colors.primaryContainer) else Modifier)
                 .selectable(active, role = Role.RadioButton) { if (!active) pick(value) }.padding(vertical = 5.dp),
                 contentAlignment = Alignment.Center) {

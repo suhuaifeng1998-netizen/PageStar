@@ -65,7 +65,7 @@ internal class Jinman(val host:String) {
         val categories=listOf("category","category_sub").mapNotNull { o.optJSONObject(it)?.optString("title") }
             .plus(o.words("tags")).filter(String::isNotBlank).distinct().joinToString(" · ")
         return Book(JM_ID,"/album/$id",title,"https://"+JmConfig.images.first()+"/media/albums/$id.jpg",
-            o.words("author"),o.optString("description",""),categories)
+            o.words("author"),o.optString("description",""),categories).withLabels()
     }
     suspend fun search(query:String,page:Int):SearchBatch {
         val code=jmNumber(query)

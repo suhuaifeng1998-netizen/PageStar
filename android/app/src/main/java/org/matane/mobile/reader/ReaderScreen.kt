@@ -59,7 +59,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.matane.mobile.*
 
-private enum class Panel { CHAPTERS, BOOKMARKS, MODE, IMAGE }
+private enum class Panel { CHAPTERS, MODE, IMAGE }
 
 private class Restore(var point: Position, previous: Position? = null) {
     var beforeJump by mutableStateOf(previous)
@@ -74,9 +74,6 @@ private val restoreSaver = listSaver<Restore, Any>(
         Restore(points.first(), points.getOrNull(1))
     },
 )
-
-private fun List<Position>.containsPage(position: Position) =
-    any { it.chapterUrl == position.chapterUrl && it.page == position.page }
 
 @Composable
 fun ReaderScreen(session: ReaderSession, actions: ReaderActions, onSourcePicker: (Position) -> Unit = {}) {
@@ -101,6 +98,9 @@ fun ReaderScreen(session: ReaderSession, actions: ReaderActions, onSourcePicker:
 @Composable
 private fun ReaderContent(session: ReaderSession, actions: ReaderActions, onSourcePicker: (Position) -> Unit) {
     val context = LocalContext.current
+    val wide=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=600
+    val readerButton=Modifier.size(if(wide)56.dp else 48.dp)
+    val iconSize=if(wide)27.dp else 24.dp
     val scope = rememberCoroutineScope()
     val restore = rememberSaveable(saver = restoreSaver) { Restore(session.start) }
     var status by remember {
@@ -243,12 +243,11 @@ private fun ReaderContent(session: ReaderSession, actions: ReaderActions, onSour
                 }
             }
             if (toolbar || status.failed) {
-                val active = Position(status.chapter.url, status.page)
-                val marked = session.bookmarks.containsPage(active)
                 Surface(Modifier.align(Alignment.TopCenter).fillMaxWidth(), color = colors.surface.copy(alpha = .97f)) {
-                    Row(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(horizontal = 4.dp, vertical = 4.dp),
+                    Row(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).padding(horizontal = if(wide)20.dp else 4.dp, vertical = if(wide)8.dp else 4.dp),
+                        horizontalArrangement=Arrangement.spacedBy(if(wide)8.dp else 0.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = close) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "退出阅读") }
+                        IconButton(onClick = close,modifier=readerButton) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "退出阅读",Modifier.size(iconSize)) }
                         Column(Modifier.weight(1f)) {
                             Text(session.book.title, style = MaterialTheme.typography.titleMedium,
                                 maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -256,13 +255,12 @@ private fun ReaderContent(session: ReaderSession, actions: ReaderActions, onSour
                                 color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                         if (session.incognito) Icon(Icons.Rounded.VisibilityOff, "无痕阅读", Modifier.size(20.dp))
-                        IconButton(onClick = ::pickSource) { Icon(Icons.Rounded.SwapHoriz, "手动换源") }
-                        IconButton(onClick = { panel = Panel.MODE }) {
-                            Icon(Icons.Rounded.Tune, "本书阅读设置")
+                        IconButton(onClick = ::pickSource,modifier=readerButton) { Icon(Icons.Rounded.SwapHoriz, "手动换源",Modifier.size(iconSize)) }
+                        IconButton(onClick = { panel = Panel.MODE },modifier=readerButton) {
+                            Icon(Icons.Rounded.Tune, "本书阅读设置",Modifier.size(iconSize))
                         }
-                        IconButton(onClick = { actions.bookmark(view.position()) }, enabled = status.count > 0) {
-                            Icon(if (marked) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                                if (marked) "移除书签" else "添加书签", tint = if (marked) colors.primary else colors.onSurface)
+                        if(!session.favorite) IconButton(onClick=actions::addToShelf,modifier=readerButton) {
+                            Icon(Icons.Rounded.LibraryAdd,"加入书架",Modifier.size(iconSize))
                         }
                     }
                 }
@@ -291,23 +289,14 @@ private fun ReaderContent(session: ReaderSession, actions: ReaderActions, onSour
                 }
                 when (shown) {
                     Panel.CHAPTERS -> ChapterList(session, status, newestFirst, { newestFirst = it }, navigate)
-                    Panel.BOOKMARKS -> BookmarkList(session, navigate, actions::bookmark)
                     Panel.MODE -> BookSettings(session, prefs, ::change, preview = view::preferences, reset = {
                         prefs = session.defaults
                         view.preferences(prefs)
                         actions.resetPreferences()
                     }, dismiss = { panel = null }, effectiveMode = view.activeMode)
                     Panel.IMAGE -> selected?.let { (position, leaf) ->
-                        val marked = session.bookmarks.containsPage(position)
                         SheetTitle("${leaf.chapter.name} · 第 ${position.page + 1} 页")
                         LazyColumn {
-                            item {
-                                ListItem(
-                                    headlineContent = { Text(if (marked) "移除书签" else "添加书签") },
-                                    leadingContent = { Icon(Icons.Rounded.Bookmark, null) },
-                                    modifier = Modifier.clickable { panel = null; actions.bookmark(position) },
-                                )
-                            }
                             item {
                                 ListItem(
                                     headlineContent = { Text("保存原图") },
@@ -343,6 +332,8 @@ private fun ReaderControls(
     goBack: () -> Unit,
     show: (Panel) -> Unit,
 ) {
+    val wide=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=600
+    val control=Modifier.size(if(wide)56.dp else 48.dp)
     val index = session.chapters.indexOf(status.chapter)
     var preview by remember(status.chapter) { mutableStateOf<Float?>(null) }
     var enterPage by remember(status.chapter) { mutableStateOf(false) }
@@ -354,10 +345,12 @@ private fun ReaderControls(
             jump(Position(status.chapter.url, page))
         }
     }
-    Surface(modifier.widthIn(max=680.dp).fillMaxWidth(), color = MaterialTheme.colorScheme.surface.copy(alpha = .97f),
+    val config=androidx.compose.ui.platform.LocalConfiguration.current
+    val landscape=config.screenWidthDp>config.screenHeightDp
+    Surface(modifier.widthIn(max=1060.dp).fillMaxWidth(), color = MaterialTheme.colorScheme.surface.copy(alpha = .97f),
         shape=RoundedCornerShape(topStart=18.dp,topEnd=18.dp)) {
         Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
-            .widthIn(max = 680.dp).padding(horizontal = 8.dp, vertical = 4.dp)) {
+            .widthIn(max = 1060.dp).padding(horizontal = if(wide)22.dp else 8.dp, vertical = if(wide)8.dp else 4.dp)) {
             if (beforeJump != null) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = goBack) { Text("返回原位置") }
@@ -367,35 +360,51 @@ private fun ReaderControls(
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                fun changeChapter(delta: Int) {
-                    view.open(Position(session.chapters[index + delta].url))
+            @Composable fun progress(bar:Modifier){
+                Row(bar,verticalAlignment = Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(if(wide)6.dp else 0.dp)) {
+                    fun changeChapter(delta: Int) {
+                        view.open(Position(session.chapters[index + delta].url))
+                    }
+                    IconButton(modifier=control,onClick = { changeChapter(1) }, enabled = index < session.chapters.lastIndex) {
+                        Icon(Icons.Rounded.SkipPrevious, "上一章")
+                    }
+                    Slider(
+                        value = selected.coerceIn(0f, last.toFloat()),
+                        onValueChange = { preview = it },
+                        onValueChangeFinished = {
+                            preview?.let { jump(Position(status.chapter.url, it.roundToInt())) }
+                            preview = null
+                        },
+                        valueRange = 0f..last.toFloat(),
+                        enabled = status.count > 1,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = { view.stop(); enterPage = true }, enabled = status.count > 1) {
+                        Text(if (status.count > 0) "${selected.roundToInt() + 1} / ${status.count}" else "—",
+                            style = MaterialTheme.typography.labelLarge)
+                    }
+                    IconButton(modifier=control,onClick = { changeChapter(-1) }, enabled = index > 0) { Icon(Icons.Rounded.SkipNext, "下一章") }
                 }
-                IconButton(onClick = { changeChapter(1) }, enabled = index < session.chapters.lastIndex) {
-                    Icon(Icons.Rounded.SkipPrevious, "上一章")
-                }
-                Slider(
-                    value = selected.coerceIn(0f, last.toFloat()),
-                    onValueChange = { preview = it },
-                    onValueChangeFinished = {
-                        preview?.let { jump(Position(status.chapter.url, it.roundToInt())) }
-                        preview = null
-                    },
-                    valueRange = 0f..last.toFloat(),
-                    enabled = status.count > 1,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = { view.stop(); enterPage = true }, enabled = status.count > 1) {
-                    Text(if (status.count > 0) "${selected.roundToInt() + 1} / ${status.count}" else "—",
-                        style = MaterialTheme.typography.labelLarge)
-                }
-                IconButton(onClick = { changeChapter(-1) }, enabled = index > 0) { Icon(Icons.Rounded.SkipNext, "下一章") }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { show(Panel.CHAPTERS) }) { Icon(Icons.AutoMirrored.Rounded.List, "目录") }
-                IconButton(onClick = { show(Panel.BOOKMARKS) }) { Icon(Icons.Rounded.Bookmarks, "本书书签") }
-                ReadingModes(prefs, change, Modifier.weight(1f))
-                IconButton(onClick = { show(Panel.MODE) }) { Icon(Icons.Rounded.Settings, "阅读设置") }
+            @Composable fun tools(bar:Modifier){
+                Row(bar,horizontalArrangement = Arrangement.spacedBy(if(wide)8.dp else 0.dp), verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(modifier=control,onClick = { show(Panel.CHAPTERS) }) { Icon(Icons.AutoMirrored.Rounded.List, "目录") }
+                    ReadingModes(prefs, change, Modifier.weight(1f))
+                    IconButton(modifier=control,onClick = { show(Panel.MODE) }) { Icon(Icons.Rounded.Settings, "阅读设置") }
+                }
+            }
+            BoxWithConstraints(Modifier.fillMaxWidth()){
+                if(landscape && maxWidth>=824.dp && config.fontScale<=1.35f){
+                    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically,
+                        horizontalArrangement=Arrangement.spacedBy(16.dp)){
+                        progress(Modifier.weight(1f))
+                        VerticalDivider(Modifier.height(32.dp))
+                        tools(Modifier.width(380.dp))
+                    }
+                }else Column{
+                    progress(Modifier.fillMaxWidth())
+                    tools(Modifier.fillMaxWidth())
+                }
             }
         }
     }
@@ -460,26 +469,6 @@ private fun ChapterList(session: ReaderSession, status: ReaderStatus, newestFirs
                 trailingContent = { if (current) Icon(Icons.Rounded.Check, "当前章节") },
                 colors = ListItemDefaults.colors(containerColor=chapterBackground(index,current)),
                 modifier = Modifier.clickable { go(Position(chapter.url)) },
-            )
-        }
-    }
-}
-
-@Composable
-private fun BookmarkList(session: ReaderSession, go: (Position) -> Unit, remove: (Position) -> Unit) {
-    SheetTitle("本书书签")
-    if (session.bookmarks.isEmpty()) {
-        Text("长按图片可为这一页添加书签。", Modifier.padding(20.dp))
-    } else LazyColumn {
-        items(session.bookmarks) { position ->
-            val chapter = session.chapters.find { it.url == position.chapterUrl }
-            ListItem(
-                headlineContent = { Text(chapter?.name ?: "章节已失效") },
-                supportingContent = { Text("第 ${position.page + 1} 页") },
-                trailingContent = {
-                    IconButton(onClick = { remove(position) }) { Icon(Icons.Rounded.DeleteOutline, "移除书签") }
-                },
-                modifier = Modifier.clickable(enabled = chapter != null) { go(position) },
             )
         }
     }

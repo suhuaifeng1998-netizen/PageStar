@@ -101,7 +101,6 @@ internal fun SourceHomePage(source:Source,data:AppState,actions:AppActions,pages
     val tabs=linkedMapOf("" to "推荐","latest" to "更新","rank" to "排行","category" to "分类")
         .filterKeys{kind->kind.isEmpty() || links.any{it.kind==kind}}
     val active=links.find{it.key==pages.section}
-    var query by rememberSaveable {mutableStateOf("")}
     var refresh by remember{mutableIntStateOf(0)}
     fun up(){if(active==null)back() else pages.section=""}
     BackHandler(LocalHomeActive.current && canBack && active!=null){up()}
@@ -110,7 +109,7 @@ internal fun SourceHomePage(source:Source,data:AppState,actions:AppActions,pages
             RouteButton(source,data,actions)
             if(links.isNotEmpty())IconButton({ refresh++ }){Icon(Icons.Rounded.Refresh,"刷新当前栏目")}
         }
-        QueryField(query,if(source.id==JM_ID)"输入漫画名或数字编号" else "在此来源搜索",{query=it}){if(it.isNotBlank())search(it)}
+        SearchEntry("在此来源搜索书名或作者"){search("")}
         if(links.isEmpty()){
             Notice(Icons.Rounded.Search,"站内搜索","该来源暂未提供可用的浏览栏目。")
             return@Column
@@ -195,13 +194,24 @@ private fun FeedGrid(source:Source,link:ShelfLink,filters:Map<String,String>,sta
 }
 
 @Composable
-internal fun BrowseRoot(data:AppState,actions:AppActions,active:String?,select:(Book)->Unit,open:(Source)->Unit,search:(Source)->Unit) {
+internal fun BrowseRoot(data:AppState,actions:AppActions,active:String?,select:(Book)->Unit,open:(Source)->Unit,search:(Source)->Unit,global:()->Unit={}) {
     val prefs=data.prefs
     var discovery by remember(prefs.discoverFirst){mutableStateOf(prefs.discoverFirst)}
     Column(Modifier.fillMaxSize()){
-        ChipStrip(mapOf("sources" to "漫画源","discover" to "发现"),if(discovery)"discover" else "sources"){
-            discovery=it=="discover"
-            actions.settings(prefs.copy(discoverFirst=discovery))
+        @Composable fun navigation(){
+            ChipStrip(mapOf("sources" to "漫画源","discover" to "发现"),if(discovery)"discover" else "sources"){
+                discovery=it=="discover"
+                actions.settings(prefs.copy(discoverFirst=discovery))
+            }
+        }
+        BoxWithConstraints(Modifier.fillMaxWidth()){
+            if(maxWidth>=640.dp)Row(Modifier.fillMaxWidth().padding(vertical=8.dp),verticalAlignment=Alignment.CenterVertically){
+                Box(Modifier.width(236.dp)){navigation()}
+                Box(Modifier.weight(1f)){SearchEntry("搜索漫画名、作者或编号",global)}
+            }else Column{
+                navigation()
+                SearchEntry("搜索漫画名、作者或编号",global)
+            }
         }
         if(!discovery)Sources(data,actions,active,open,search)
         else key(data.sources,prefs.discoveryExcluded,prefs.selectedRoutes){ Discover(data,actions,select) }

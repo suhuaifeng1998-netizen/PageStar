@@ -21,7 +21,7 @@ class LibraryModel(application:Application):AndroidViewModel(application),AppAct
     private val store=app.store
     private val engine=app.engine
     private val files=app.files
-    private val discovery by lazy { Discovery(app,engine) }
+    private val discovery=app.discovery
     // Keep saved books resolvable, even if a source is suspended for new searches.
     private fun availableSources()=engine.sources.filter(discovery::enabled)
     private val live=MutableStateFlow(AppState(sources=availableSources(),routes=engine.routes,cachePath=files.cachePath))
@@ -124,12 +124,13 @@ class LibraryModel(application:Application):AndroidViewModel(application),AppAct
     override fun clearQueries(){perform{store.dao.clearQueries()}}
     override fun stopSearch(){serial++;pending?.cancel();live.update{it.copy(searching=false)}}
     private var cursors=listOf<SearchCursor>()
-    override fun search(query:String,source:Source?){
+    override fun search(query:String,source:Source?)=searchScoped(query,source?.let{setOf(it.id)},false)
+    override fun searchScoped(query:String,sourceIds:Set<String>?,authorOnly:Boolean){
         stopSearch()
         val term=java.text.Normalizer.normalize(query.trim(),java.text.Normalizer.Form.NFKC)
         val snapshot=live.value
-        cursors=snapshot.sources.filter{(source==null || source.id==it.id) && snapshot.searchable(it)}.map(::SearchCursor)
-        live.update{it.copy(query=term,searchSourceId=source?.id,results=emptyList(),searchTotal=cursors.size,
+        cursors=snapshot.searchTargets(sourceIds).map(::SearchCursor)
+        live.update{it.copy(query=term,searchSourceId=sourceIds?.singleOrNull(),searchScope=sourceIds?.toSet(),authorOnly=authorOnly,results=emptyList(),searchTotal=cursors.size,
             searched=0,searching=false,canLoadMore=false,searchFailed=0)}
         if(term.isNotEmpty()) runPage(true)
     }
@@ -142,6 +143,7 @@ class LibraryModel(application:Application):AndroidViewModel(application),AppAct
         val prefs=live.value.prefs
         val targets=cursors.filter { it.available }
         val single=live.value.searchSourceId!=null
+        val authorOnly=live.value.authorOnly
         live.update{it.copy(searched=0,searchTotal=targets.size,searching=true,canLoadMore=false,searchFailed=0)}
         pending=perform {
             try {
@@ -153,6 +155,9 @@ class LibraryModel(application:Application):AndroidViewModel(application),AppAct
                 val slots=Semaphore(if(metered) 4 else 8)
                 val rank=withContext(Dispatchers.Default){SearchRank(term)}
                 val ranks=mutableMapOf<String,Int>()
+                val known=if(first && authorOnly && !prefs.incognito)live.value.shelf.filter{
+                    !it.privateShelf && (it.favorite || it.lastRead>0) && rank.authorMatches(it.book)
+                }.groupBy{it.book.sourceId} else emptyMap()
                 val words=withContext(Dispatchers.Default){org.matane.mobile.ui.searchVariants(term)}
                 coroutineScope {
                     targets.map { cursor->launch {
@@ -162,12 +167,18 @@ class LibraryModel(application:Application):AndroidViewModel(application),AppAct
                                 val choices=cursor.word?.let(::listOf) ?: words
                                 for(word in choices){
                                     val batch=slots.withPermit {
-                                        withTimeoutOrNull(18000){withContext(Dispatchers.IO){engine.searchPage(cursor.source,word,cursor.page)}}
+                                        withTimeoutOrNull(18000){withContext(Dispatchers.IO){
+                                            if(authorOnly)discovery.authorSearch(cursor.source,word,cursor.page)
+                                            else engine.searchPage(cursor.source,word,cursor.page)
+                                        }}
                                             ?: error("搜索超时")
                                     }
                                     ensureActive()
-                                    if(withContext(Dispatchers.Default) { batch.items.any { rank.score(it)<5 } } || word==choices.last()){
-                                        withContext(Dispatchers.Default){ cursor.accept(word,batch) }
+                                    if(withContext(Dispatchers.Default) { batch.items.any {
+                                        if(authorOnly)it.author.isBlank() || rank.authorMatches(it) else rank.score(it)<5
+                                    } } || word==choices.last()){
+                                        val local=known[cursor.source.id].orEmpty().map{it.book}
+                                        withContext(Dispatchers.Default){ cursor.accept(word,SearchBatch(local+batch.items,batch.more),authorOnly) }
                                         break
                                     }
                                 }
@@ -185,7 +196,7 @@ class LibraryModel(application:Application):AndroidViewModel(application),AppAct
                                         launch candidate@{
                                             val data=try {
                                                 probes.withPermit {
-                                                    withTimeoutOrNull(30000) { withContext(Dispatchers.IO){verifyHit(hit,prefs.incognito)} }
+                                                    withTimeoutOrNull(30000) { withContext(Dispatchers.IO){verifyHit(hit,prefs.incognito,if(authorOnly)rank else null)} }
                                                 }
                                             } catch(cancel:CancellationException){throw cancel}
                                               catch(_:Exception){null} ?: return@candidate
@@ -200,7 +211,7 @@ class LibraryModel(application:Application):AndroidViewModel(application),AppAct
                                     }
                                 }
                             }
-                            error=checked>0 && published==0
+                            error=!authorOnly && checked>0 && published==0
                         }catch(cancel:CancellationException){throw cancel}
                         catch(_:Exception){error=true;cursor.more=false}
                         finally {
@@ -213,8 +224,9 @@ class LibraryModel(application:Application):AndroidViewModel(application),AppAct
             }
         }
     }
-    private suspend fun verifyHit(hit:Book,privateMode:Boolean):Details{
+    private suspend fun verifyHit(hit:Book,privateMode:Boolean,author:SearchRank?):Details?{
         val data=engine.details(hit)
+        if(author!=null && !author.authorMatches(data.book))return null
         val list=data.chapters.filterNot{it.name.contains("🔒")}
         check(list.isNotEmpty())
         for(chapter in listOf(list.first(),list.last(),list[list.size/2]).distinct()){
@@ -241,12 +253,12 @@ class LibraryModel(application:Application):AndroidViewModel(application),AppAct
     override suspend fun browse(source:Source,page:Int)=withContext(Dispatchers.IO){engine.popular(source,page)}
     override suspend fun details(book:Book):Details=withContext(Dispatchers.IO){
         val stored=store.details(book.id)
-        if (stored!=null && (files.hasCachedChapters(book) || state.value.downloads.any{it.book.id==book.id && it.status==TaskStatus.DONE})) {
+        if (stored!=null && (state.value.shelf.any{it.book.id==book.id && it.favorite} || files.hasCachedChapters(book) || state.value.downloads.any{it.book.id==book.id && it.status==TaskStatus.DONE})) {
             // Reading a saved chapter should not wait for an online catalogue request.
             return@withContext stored
         }
         try {
-            val data=recent[book.id] ?: engine.details(book)
+            val data=recent[book.id] ?: engine.details(book).also(::remember)
             check(data.chapters.isNotEmpty()){"没有可阅读章节"}
             data
         } catch(e:CancellationException){throw e}
@@ -254,11 +266,12 @@ class LibraryModel(application:Application):AndroidViewModel(application),AppAct
     }
     override suspend fun cover(book:Book)=files.cover(book,incognito=live.value.prefs.incognito)
     override fun privacy(book:Book,privateShelf:Boolean){perform{
-        store.change(book,recent[book.id]) { it.copy(favorite=true,privateShelf=privateShelf) }
+        store.change(book) { it.copy(favorite=true,privateShelf=privateShelf) }
     }}
     override fun favorite(book:Book,enabled:Boolean,category:String){perform{
-        val cached=recent[book.id]
-        store.change(book,cached){it.copy(favorite=enabled,privateShelf=enabled && it.privateShelf,category=if(enabled)category else "",updatedAt=System.currentTimeMillis(),latest=cached?.chapters?.readingOrder()?.lastOrNull()?.name ?: it.latest)}
+        val cached=if(enabled)recent[book.id] else null
+        store.change(book,cached){it.copy(favorite=enabled,trackingPaused=enabled && it.trackingPaused,newChapters=if(enabled)it.newChapters else 0,privateShelf=enabled && it.privateShelf,category=if(enabled)category else "",updatedAt=System.currentTimeMillis(),latest=cached?.chapters?.readingOrder()?.lastOrNull()?.name ?: it.latest)}
+        files.scheduleTrim()
         if(enabled && store.details(book.id)==null) {
             val data=details(book)
             store.change(book,data){it.copy(latest=data.chapters.readingOrder().lastOrNull()?.name.orEmpty())}
@@ -272,37 +285,31 @@ class LibraryModel(application:Application):AndroidViewModel(application),AppAct
             store.dao.delete(name)
         }
     }}
-    override fun markSeen(book:Book){perform{store.change(book){it.copy(newChapters=0)}}}
-    override fun refresh(){
+    override fun markSeen(book:Book){
+        val observed=state.value.shelf.find{it.book.id==book.id}?.updatedAt ?: return
+        perform{store.change(book){if(it.updatedAt==observed)it.copy(newChapters=0) else it}}
+    }
+    override fun track(book:Book,enabled:Boolean){perform{
+        store.change(book){it.copy(trackingPaused=!enabled)}
+    }}
+    override fun refresh()=refreshShelf(false)
+    override fun refreshPrivate()=refreshShelf(true)
+    private fun refreshShelf(privateShelf:Boolean){
         if(live.value.refreshing)return
         live.update{it.copy(refreshing=true)}
         perform {
             try {
-                val slots=Semaphore(3)
-                val errors=java.util.concurrent.atomic.AtomicInteger()
-                val added=java.util.concurrent.atomic.AtomicInteger()
-                coroutineScope {
-                    state.value.shelf.filter { it.favorite && !it.privateShelf && (state.value.prefs.adult || engine.sources.any{s->it.book.sourceId==s.id&&!s.adult}) }.map { entry ->
-                        launch(Dispatchers.IO) {slots.withPermit {
-                            try {
-                                val old=store.details(entry.book.id)?.chapters?.map{it.url}?.toSet().orEmpty()
-                                val data=engine.details(entry.book)
-                                if(data.chapters.isEmpty()){errors.incrementAndGet();return@withPermit}
-                                val fresh=if(old.isEmpty())0 else data.chapters.count{it.url !in old}
-                                remember(data)
-                                store.change(entry.book,data){ it.copy(newChapters=it.newChapters+fresh,latest=data.chapters.readingOrder().last().name,updatedAt=if(fresh>0)System.currentTimeMillis() else it.updatedAt) }
-                                added.addAndGet(fresh)
-                            }catch(cancel:CancellationException){throw cancel}
-                            catch(_:Exception){ errors.incrementAndGet() }
-                        }}
-                    }.joinAll()
+                val snapshot=state.value
+                val result=app.tracker.check(privateShelf,snapshot.sources.mapTo(hashSetOf()){it.id},snapshot.prefs)
+                recent.clear()
+                if(!privateShelf){
+                    val message=when {
+                        result.failed>0 -> "新增 ${result.added} 话，${result.failed} 部未能检查"
+                        result.added>0 -> "检查完成，新增 ${result.added} 话"
+                        else -> "检查完成，暂未发现新章节"
+                    }
+                    live.update { it.copy(error=message) }
                 }
-                val message=when {
-                    errors.get()>0 -> "新增 ${added.get()} 话，${errors.get()} 部未能检查"
-                    added.get()>0 -> "检查完成，新增 ${added.get()} 话"
-                    else -> "检查完成，暂未发现新章节"
-                }
-                live.update { it.copy(error=message) }
             }finally{live.update{it.copy(refreshing=false)}}
         }
     }
@@ -342,12 +349,11 @@ class LibraryModel(application:Application):AndroidViewModel(application),AppAct
             active.update{it?.copy(prefs=it.defaults,customized=false)}
             perform{preferenceWrites.withLock {store.dao.resetReader(s.book.id)}}
         }
-        override fun bookmark(position:Position){
-            val old=active.value?.bookmarks ?: return
-            val next=old.filterNot {it.chapterUrl==position.chapterUrl && it.page==position.page}.let{if(it.size==old.size)it+position else it}
-            active.update{it?.copy(bookmarks=next)}
-            val name=s.chapters.firstOrNull{it.url==position.chapterUrl}?.name.orEmpty()
-            perform{store.change(s.book,Details(s.book,s.chapters)){it.copy(bookmarks=next,chapterNames=it.chapterNames+(position.chapterUrl to name))}}
+        override fun addToShelf(){
+            if(state.value.shelf.none{it.book.id==s.book.id && it.favorite}){
+                perform{store.change(s.book,Details(s.book,s.chapters)){it.copy(favorite=true,trackingPaused=false,
+                    latest=s.chapters.readingOrder().lastOrNull()?.name.orEmpty(),updatedAt=System.currentTimeMillis())}}
+            }
         }
         override fun close(){ opening?.cancel();active.value=null;files.scheduleTrim() }
     }
@@ -365,22 +371,21 @@ class LibraryModel(application:Application):AndroidViewModel(application),AppAct
     override fun clearHistory(){perform{
         store.db.withTransaction {state.value.shelf.filter{it.lastRead>0 && !it.privateShelf}.forEach{entry->store.change(entry.book){it.copy(position=null,lastRead=0)}}}
     }}
-    override fun removeBookmark(book:Book,position:Position){perform{store.change(book){it.copy(bookmarks=it.bookmarks-position)}}}
     override fun clearBookCache(key:String) {
         if (files.stats.value.books.none{it.key==key}) return
         clearStored(key)
     }
-    override fun clearCache()=clearStored(null)
-    private fun clearStored(key:String?) {
+    override fun clearCache(keepShelf:Boolean)=clearStored(null,keepShelf)
+    private fun clearStored(key:String?,keepShelf:Boolean=false) {
         if(live.value.cacheBusy) return
         live.update{it.copy(cacheBusy=true)}
         perform {
             try {
-                if(key==null) files.trimCache(true) else files.clearBookCache(key)
+                if(key==null) files.trimCache(true,keepShelf) else files.clearBookCache(key)
                 recent.clear()
                 val stats=files.stats.value
                 live.update{it.copy(cacheBytes=stats.bytes,cachedPages=stats.pages,cachedCovers=stats.covers,
-                    bookCaches=stats.books,error=if (key==null) "漫画缓存已清理，已下载的章节已保留" else "已清理所选缓存，保留阅读进度和下载")}
+                    bookCaches=stats.books,error=if(keepShelf)"已保留书架缓存和下载" else if (key==null) "漫画缓存已清理，已下载的章节已保留" else "已清理所选缓存，保留阅读进度和下载")}
             } finally {live.update{it.copy(cacheBusy=false)}}
         }
     }

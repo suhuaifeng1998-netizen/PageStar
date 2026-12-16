@@ -8,7 +8,6 @@ import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -22,47 +21,10 @@ import kotlinx.coroutines.CancellationException
 import org.matane.mobile.*
 
 @Composable
-internal fun CategoryPicker(
-    data: AppState,
-    actions: AppActions,
-    close: () -> Unit,
-    choose: (String) -> Unit,
-) {
-    var name by rememberSaveable { mutableStateOf("") }
-    fun apply(category: String) {
-        if (category.isNotBlank() && category !in data.categories) actions.addCategory(category)
-        choose(category)
-        close()
-    }
-    AlertDialog(
-        onDismissRequest = close, title = { Text("选择分类") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(
-                    name, { name = it.take(30) }, label = { Text("新建分类") },
-                    singleLine = true, modifier = Modifier.fillMaxWidth(),
-                )
-                (listOf("") + data.categories).forEach { title ->
-                    Text(
-                        title.ifEmpty { "未分类" }, Modifier.fillMaxWidth().clickable { apply(title) }
-                            .padding(vertical = 14.dp, horizontal = 4.dp),
-                    )
-                }
-            }
-        },
-        confirmButton = {
-            TextButton({ apply(name.trim()) }, enabled = name.isNotBlank()) { Text("确定") }
-        },
-        dismissButton = { TextButton(close) { Text("取消") } },
-    )
-}
-
-@Composable
 internal fun DetailsPage(initial: Book, data: AppState, actions: AppActions, back: () -> Unit, select: (Book) -> Unit) {
     var reload by remember { mutableIntStateOf(0) }
     var details by remember { mutableStateOf<Details?>(null) }
     var failed by remember { mutableStateOf(false) }
-    var picking by rememberSaveable { mutableStateOf(false) }
     var remove by rememberSaveable { mutableStateOf(false) }
     var reversed by rememberSaveable { mutableStateOf(false) }
     var selecting by rememberSaveable { mutableStateOf(false) }
@@ -83,11 +45,11 @@ internal fun DetailsPage(initial: Book, data: AppState, actions: AppActions, bac
     val eligible = remember(chapters, tasks) {
         chapters.filter { tasks[it.url]?.status in listOf(null, TaskStatus.FAILED) }
     }
-    LaunchedEffect(initial.id, reload, data.prefs.selectedRoutes[initial.sourceId]) {
+    LaunchedEffect(initial.id, reload, data.prefs.selectedRoutes[initial.sourceId],entry?.updatedAt) {
         failed = false
         try {
             details = actions.details(initial)
-            if ((entry?.newChapters ?: 0) > 0) actions.markSeen(book)
+            if ((entry?.newChapters ?: 0) > 0 && !data.prefs.incognito) actions.markSeen(book)
         } catch (e: CancellationException) { throw e }
         catch (_: Exception) { failed = true }
     }
@@ -109,13 +71,8 @@ internal fun DetailsPage(initial: Book, data: AppState, actions: AppActions, bac
                 }, enabled = result != null && selected.isNotEmpty()) { Text("下载") }
             }
         } else Heading("作品详情", back = back) {
-            IconButton({ actions.privacy(book, entry?.privateShelf != true) }) {
-                if(entry?.privateShelf==true) Icon(Icons.Rounded.LockOpen, "移回书架")
-                else Icon(Icons.Rounded.Lock, "移入隐私分组")
-            }
             if (entry?.favorite == true) {
-                IconButton({ picking = true }) { Icon(Icons.AutoMirrored.Rounded.DriveFileMove, "修改分类") }
-                IconButton({ remove = true }) { Icon(Icons.Rounded.BookmarkRemove, "移出书架") }
+                FilledTonalButton({ remove=true }) { Text("已加入书架") }
             } else FilledTonalButton({ actions.favorite(book, true) }) { Text("加入书架") }
         }
         LazyColumn(contentPadding = PaddingValues(bottom = 20.dp)) {
@@ -127,15 +84,24 @@ internal fun DetailsPage(initial: Book, data: AppState, actions: AppActions, bac
                         Cover(book, actions, Modifier.widthIn(max=520.dp).fillMaxWidth(.34f))
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(book.title, style = MaterialTheme.typography.titleLarge)
-                            if (book.author.isNotBlank()) Caption(book.author, lines = 2)
+                            if (book.author.isNotBlank()) Caption("作者 · "+book.author, lines = 3)
                             Text(data.sourceName(book), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                             if (book.sourceId==JM_ID) Caption("JM"+book.url.substringAfterLast('/'))
-                            book.category?.takeIf{it.isNotBlank()}?.let{Caption(it,lines=2)}
-                            if (entry?.favorite == true) Tag(entry.category.ifEmpty { "未分类" })
                             OutlinedButton({ actions.openSourcePicker(book, entry?.position) }) {
                                 Icon(Icons.Rounded.SwapHoriz, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text("手动换源")
+                            }
+                        }
+                    }
+                }
+                val tags=tagLabels(book.category)
+                if(tags.isNotEmpty()) item {
+                    FlowRow(Modifier.fillMaxWidth().padding(horizontal=16.dp,vertical=4.dp),
+                        horizontalArrangement=Arrangement.spacedBy(6.dp),verticalArrangement=Arrangement.spacedBy(6.dp)){
+                        tags.forEach{ label->
+                            Surface(shape=MaterialTheme.shapes.small,color=MaterialTheme.colorScheme.secondaryContainer){
+                                Text(label,style=MaterialTheme.typography.labelMedium,modifier=Modifier.padding(horizontal=9.dp,vertical=4.dp))
                             }
                         }
                     }
@@ -194,9 +160,6 @@ internal fun DetailsPage(initial: Book, data: AppState, actions: AppActions, bac
                             }.heightIn(min = 52.dp).padding(start = 16.dp, end = 8.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            if (entry?.bookmarks?.any { it.chapterUrl == chapter.url } == true) {
-                                Icon(Icons.Rounded.Bookmark, "有书签", Modifier.size(18.dp), MaterialTheme.colorScheme.primary)
-                            }
                             Text(label, Modifier.weight(1f), maxLines=1, overflow=TextOverflow.Ellipsis,
                                 style=MaterialTheme.typography.bodyMedium,
                                 color = if (current) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)
@@ -214,6 +177,5 @@ internal fun DetailsPage(initial: Book, data: AppState, actions: AppActions, bac
             }
         }
     }
-    if (picking) CategoryPicker(data, actions, { picking = false }) { actions.favorite(book, true, it) }
     if (remove) Confirm("移出书架？", book.title, "移出", { remove = false }) { actions.favorite(book, false) }
 }

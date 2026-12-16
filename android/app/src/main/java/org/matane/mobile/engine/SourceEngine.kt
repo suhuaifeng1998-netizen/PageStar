@@ -14,6 +14,9 @@ import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 import org.matane.mobile.Book
+import org.matane.mobile.withMetadata
+import org.matane.mobile.withLabels
+import org.matane.mobile.withDocument
 import org.matane.mobile.CatalogEngine
 import org.matane.mobile.Chapter
 import org.matane.mobile.Details
@@ -28,7 +31,7 @@ private fun JSONObject.book(id: String, prior: Book? = null): Book {
         optString(key).trim().takeUnless { it.isBlank() || isNull(key) } ?: fallback.orEmpty()
     return Book(id, prior?.url ?: field("url"), field("title"), field("thumbnailUrl", prior?.cover),
         field("author",prior?.author), field("description",prior?.description),
-        field("category",prior?.category).ifBlank{null})
+        prior?.category).withMetadata(this)
 }
 
 /** A signed update can replace a script, but cannot add a source or alter its metadata. */
@@ -68,6 +71,12 @@ class SourceEngine(context: Context) : CatalogEngine {
 
         suspend fun call(method: String, vararg args: Any) =
             evaluate(method, JSONArray(args.toList()), RuleHost(session))
+
+        suspend fun detail(book:Book):Pair<JSONObject,Book>{
+            val host=RuleHost(session)
+            val result=JSONObject(evaluate("getMangaDetails",JSONArray().put(book.json()),host))
+            return result to result.book(id,book).withDocument(host.detailDocument()).withLabels(tags=listOfNotNull(host.workCategories))
+        }
 
         private val headerLock = Mutex()
         private var imageHeaders: Map<String,String>? = null
@@ -138,8 +147,7 @@ class SourceEngine(context: Context) : CatalogEngine {
     override suspend fun search(source: Source, query: String, page: Int) = searchPage(source,query,page).items
     override suspend fun popular(source: Source, page: Int) = list(source,"getPopular",page)
     override suspend fun details(book: Book) = useSource(book.sourceId) {
-        val result = JSONObject(call("getMangaDetails",book.json()))
-        val full = result.book(id,book)
+        val (result,full) = detail(book)
         check(full.title.isNotBlank()) { "作品详情为空" }
         val chapters = JSONArray(call("getChapters",result)).objects()
             .map { Chapter(it.getString("url"),it.getString("name")) }

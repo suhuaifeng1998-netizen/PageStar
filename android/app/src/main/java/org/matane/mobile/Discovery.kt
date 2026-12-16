@@ -49,6 +49,7 @@ internal class Discovery(context:Context,private val engine:CatalogEngine) {
         }
     }
     private val rows by lazy { JSONObject(asset("catalog.json").decodeToString()).getJSONArray("rows").objectsList().associateBy{it.getString("id")} }
+    private val tuku by lazy {HtmlProvider(Template.TUKU)}
     private val sessions=ConcurrentHashMap<String,Requests>()
     private val dogPages=ConcurrentHashMap<Int,String>()
     private val slots=Semaphore(4)
@@ -167,7 +168,8 @@ internal class Discovery(context:Context,private val engine:CatalogEngine) {
                 } ?: links.filter{it.selectFirst("img")==null}.map{it.text()}.filter(String::isNotBlank).minByOrNull{it.length}
                     ?: return@mapNotNull null
                 val url="/mobile/$number/list/"
-                Book(id,url,title,"https://m.kuaikanmanhua.com$url",category="条漫")
+                val creator=links.firstNotNullOfOrNull{it.parent()?.parent()?.selectFirst(".author")?.text()}.orEmpty()
+                Book(id,url,title,"https://m.kuaikanmanhua.com$url",creator,category="条漫")
             },false)
         }
         if(key=="latest" && id!=JM_ID)return latest(id,page)
@@ -183,6 +185,21 @@ internal class Discovery(context:Context,private val engine:CatalogEngine) {
         check(result.getInt("status")==200)
         return result.getString("body")
     }
+    suspend fun authorSearch(source:Source,word:String,page:Int):SearchBatch {
+        if(source.id=="curated/tuku")return tuku.lookup(word,page,true)
+        if(!source.id.startsWith("copymanga-"))return engine.searchPage(source,word,page)
+        val offset=(page-1)*30
+        val raw=web("api.copy4000.com","/api/v3/search/comic?limit=30&offset=$offset&platform=1&q=${term(word)}&q_type=author",
+            mapOf("platform" to "1","version" to "2026.10.16","Referer" to "https://www.copy4000.com/"))
+        val result=JSONObject(raw)
+        check(result.getInt("code")==200)
+        val data=JSONObject(result.getString("results"))
+        val books=data.getJSONArray("list").objectsList().map{
+            Book(source.id,it.getString("path_word"),it.getString("name"),it.optString("cover")).withMetadata(it)
+        }
+        return SearchBatch(books,offset+books.size<data.getInt("total"))
+    }
+
     private suspend fun copyList(id:String,key:String,page:Int,filters:Map<String,String>):SearchBatch {
         val offset=(page-1)*30
         val order=if(key=="copyLatest")"datetime_updated" else filters["ordering"]?:"popular"
@@ -193,7 +210,7 @@ internal class Discovery(context:Context,private val engine:CatalogEngine) {
         check(root.getInt("code")==200)
         val data=JSONObject(root.getString("results"))
         val books=data.getJSONArray("list").objectsList().map{
-            Book(id,it.getString("path_word"),it.getString("name"),it.optString("cover"),it.optString("author_alias"))
+            Book(id,it.getString("path_word"),it.getString("name"),it.optString("cover"),it.optString("author_alias")).withMetadata(it)
         }
         return SearchBatch(books,offset+books.size<data.getInt("total"))
     }

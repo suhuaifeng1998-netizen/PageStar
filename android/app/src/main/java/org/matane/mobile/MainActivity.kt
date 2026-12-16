@@ -30,6 +30,12 @@ class MataneApp:Application() {
     internal val imports by lazy { org.matane.mobile.providers.ExtraCatalog(this) }
     internal val engine by lazy { ManualRoutes(SourceEngine(this),imports) }
     val files by lazy { LibraryFiles(this) }
+    internal val discovery by lazy { Discovery(this,engine) }
+    internal val tracker by lazy { ShelfTracker(this) }
+    override fun onCreate() {
+        super.onCreate()
+        scheduleMaintenance(this)
+    }
 }
 
 class MainActivity:ComponentActivity(){
@@ -48,7 +54,7 @@ class MainActivity:ComponentActivity(){
                     fold=layout.displayFeatures.any{it is FoldingFeature}
                 }
             }
-            val portrait=conf.smallestScreenWidthDp<600 || fold
+            val portrait=conf.smallestScreenWidthDp<600 && !fold
             LaunchedEffect(portrait,state.prefs.tabletOrientation) {
                 val desired=when {
                     portrait -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
@@ -88,7 +94,7 @@ class MainActivity:ComponentActivity(){
                             key(s.book.id) {
                                 val actions=remember(s.book.id){model.readerActions(s)}
                                 val count by model.lookAhead.collectAsStateWithLifecycle()
-                                ReaderScreen(s.copy(prefetchPages=if(picker==null) count else 0),actions,
+                                ReaderScreen(s.copy(favorite=state.shelf.any{it.book.id==s.book.id && it.favorite},prefetchPages=if(picker==null) count else 0),actions,
                                     onSourcePicker={model.openSourcePicker(s.book,it)})
                             }
                         }

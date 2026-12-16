@@ -188,7 +188,7 @@ internal fun Settings(data: AppState, actions: AppActions) {
                 actions.settings(prefs.copy(coverWidth = it))
             }
             if (LocalConfiguration.current.smallestScreenWidthDp >= 600) {
-                Choice("平板屏幕方向", prefs.tabletOrientation, listOf(
+                Choice("大屏方向", prefs.tabletOrientation, listOf(
                     TabletOrientation.SYSTEM to "自动", TabletOrientation.PORTRAIT to "竖屏",
                     TabletOrientation.LANDSCAPE to "横屏",
                 )) { actions.settings(prefs.copy(tabletOrientation = it)) }
@@ -260,6 +260,11 @@ internal fun Settings(data: AppState, actions: AppActions) {
                 Text(if(cleared)"首页列表缓存已清理" else "清理首页列表缓存")
             }
         }
+        item {
+            Toggle("自动追踪书架更新","每天联网检查一次。无痕阅读时暂停，隐私分组只在组内手动检查。",prefs.trackUpdates) {
+                actions.settings(prefs.copy(trackUpdates=it))
+            }
+        }
         item { Label("漫画缓存") }
         item { CacheOverview(data, cacheSize) }
         item {
@@ -269,8 +274,7 @@ internal fun Settings(data: AppState, actions: AppActions) {
                 enabled = !data.cacheBusy,
             ) { actions.settings(prefs.copy(cacheMb = it)) }
             Text(
-                if (prefs.cacheMb == 0) "缓存会持续占用设备空间，可手动清理或设置上限。"
-                else "达到上限后会自动清理较早的缓存，已下载的章节会保留。",
+                "书架和隐私分组的缓存自动保留。其他漫画页和封面从最后访问起保留 48 小时，达到容量上限时可能提前清理。下载文件单独保存。",
                 Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -305,11 +309,20 @@ internal fun Settings(data: AppState, actions: AppActions) {
             }
         }
     }
-    if (clear && canClear) Confirm(
-        "清理漫画缓存？",
-        "将清理约 $cacheSize 的缓存，包括漫画页和封面。未下载的页面需要重新联网加载。书架、阅读进度和已下载的章节会保留。",
-        "清理", { clear = false }, actions::clearCache,
-    )
+    if(clear && canClear){
+        var keep by rememberSaveable{mutableStateOf(true)}
+        AlertDialog(onDismissRequest={clear=false},title={Text("清理漫画缓存？")},text={
+            Column{
+                Text("当前缓存 $cacheSize。阅读进度和已下载的章节不受影响。")
+                Row(Modifier.fillMaxWidth().clickable{keep=!keep},verticalAlignment=Alignment.CenterVertically){
+                    Checkbox(keep,{keep=it})
+                    Text("保留书架和隐私分组缓存")
+                }
+                if(!keep)Text("将同时清理收藏作品的缓存。",color=MaterialTheme.colorScheme.error)
+            }
+        },confirmButton={TextButton({clear=false;actions.clearCache(keep)}){Text("清理")}},
+          dismissButton={TextButton({clear=false}){Text("取消")}})
+    }
     if (canClear && pending != null) caches.firstOrNull { it.key == pending }?.let { book ->
         val size = Formatter.formatShortFileSize(context, book.bytes)
         Confirm(

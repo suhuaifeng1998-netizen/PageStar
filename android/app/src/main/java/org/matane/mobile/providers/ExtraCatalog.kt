@@ -86,9 +86,11 @@ internal class HtmlProvider(private val site:Template):Provider("curated/"+site.
         if(title.isBlank() || site==Template.TUKU && cover.isBlank()) null
         else Book(id,href.removePrefix(root),title,cover)
     }.distinctBy(Book::id)
-    override suspend fun search(word:String,page:Int):SearchBatch {
+    override suspend fun search(word:String,page:Int)=lookup(word,page,false)
+    suspend fun lookup(word:String,page:Int,byAuthor:Boolean):SearchBatch{
         if(page>1 && "{p}" !in site.path)return SearchBatch(emptyList(),false)
-        val d=doc(site.path.replace("{q}",term(word)).replace("{p}",page.toString()))
+        val suffix=if(byAuthor && site==Template.TUKU)"&language=1&f=2" else ""
+        val d=doc(site.path.replace("{q}",term(word)).replace("{p}",page.toString())+suffix)
         val items=books(d)
         return SearchBatch(items,items.isNotEmpty() && "{p}" in site.path &&
             d.select("a[href]").any{it.attr("href").contains("page="+(page+1)) || it.text().contains("下一页")})
@@ -100,7 +102,7 @@ internal class HtmlProvider(private val site:Template):Provider("curated/"+site.
             val name=a.selectFirst("span,.ellipsis,p")?.text().orEmpty().ifBlank{a.text()}.ifBlank{a.attr("title")}
             if(name.isBlank()) null else Chapter(url.removePrefix(root),name)
         }.distinctBy(Chapter::url)
-        return Details(book.copy(description=d.selectFirst("meta[name=description]")?.attr("content").orEmpty()),chapters)
+        return Details(book.copy(description=d.selectFirst("meta[name=description]")?.attr("content").orEmpty()).withDocument(d),chapters)
     }
     override suspend fun pages(chapter:Chapter):List<Page> {
         val d=doc(chapter.url)
@@ -125,7 +127,7 @@ internal class Kuaikan:Provider("curated/kuaikan","快看漫画","m.kuaikanmanhu
         val books=row?.objectsList().orEmpty().mapNotNull { t->
             val i=t.optLong("topic_id",t.optLong("id"))
             if(i<1 || t.optString("title").isBlank())null else Book(id,"/mobile/$i/list/",t.getString("title"),
-                t.optString("vertical_image_url"),t.optString("author_name"),category="条漫")
+                t.optString("vertical_image_url"),t.optString("author_name"),category="条漫").withMetadata(t)
         }
         return SearchBatch(books,books.isNotEmpty() && page*24<data.optInt("total",0))
     }
@@ -134,7 +136,9 @@ internal class Kuaikan:Provider("curated/kuaikan","快看漫画","m.kuaikanmanhu
         val cs=d.select("a.chapter[href^=/mobile/comics/]").map { a->
             Chapter(a.attr("href"),a.attr("title").ifBlank{a.text()})
         }.distinctBy(Chapter::url).asReversed()
-        return Details(book.copy(description=d.selectFirst("meta[name=description]")?.attr("content").orEmpty()),cs)
+        val author=d.select(".authors > div").map{it.text().trim()}.filter{it.isNotBlank()}.distinct().joinToString("、")
+            .ifBlank{d.selectFirst(".authors,.author,.authorName,.nickname,.author_name,.topicAuthor")?.text().orEmpty()}
+        return Details(book.copy(description=d.selectFirst("meta[name=description]")?.attr("content").orEmpty()).withLabels(author).withDocument(d),cs)
     }
     override suspend fun pages(chapter:Chapter)=pictures(doc(chapter.url).select(".ComicPics img[data-src]").map{it.absUrl("data-src")},chapter.url)
 }
@@ -145,7 +149,7 @@ internal class Zai:Provider("curated/zaiman","再看漫画","v4api.zaimanhua.com
         val d=data("/app/v1/search/index?keyword="+term(word)+"&source=0&page=$page&size=24")
         val list=d.getJSONArray("list").objectsList().mapNotNull { r->
             val slug=r.optString("comic_py","")
-            if(slug.isBlank())null else Book(id,"/api/v1/comic2/comic/detail?comic_py="+term(slug),r.getString("title"),r.optString("cover"),r.optString("authors"),category=if(r.optInt("islong")==1)"条漫" else null)
+            if(slug.isBlank())null else Book(id,"/api/v1/comic2/comic/detail?comic_py="+term(slug),r.getString("title"),r.optString("cover"),r.optString("authors"),category=if(r.optInt("islong")==1)"条漫" else null).withMetadata(r)
         }
         return SearchBatch(list,list.isNotEmpty() && page*24<d.optInt("total"))
     }
@@ -156,7 +160,7 @@ internal class Zai:Provider("curated/zaiman","再看漫画","v4api.zaimanhua.com
             .sortedByDescending{it.optInt("chapter_order")}.map{
                 Chapter("/api/v1/comic2/chapter/detail?comic_id=$cid&chapter_id="+it.getLong("chapter_id"),it.getString("chapter_title"))
             }.distinctBy(Chapter::url)
-        return Details(book.copy(description=d.optString("description","")),cs)
+        return Details(book.copy(description=d.optString("description","")).withMetadata(d).withLabels(tags=d.valuesFor("tag","type","classify")),cs)
     }
     override suspend fun pages(chapter:Chapter):List<Page>{
         val list=data(chapter.url).getJSONObject("chapterInfo").getJSONArray("page_url")

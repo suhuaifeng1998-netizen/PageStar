@@ -85,6 +85,9 @@ private fun sharedSecret(secret: ByteArray, peer: ByteArray): String {
 /** Handles only live for one evaluation. No Android objects or disk APIs are exposed to scripts. */
 internal class RuleHost(private val session: Requests, var image: ByteArray? = null) {
     private val elements = mutableListOf<Element>()
+    var workCategories:String?=null
+        private set
+    fun detailDocument()=elements.firstOrNull { it is org.jsoup.nodes.Document } as? org.jsoup.nodes.Document
     private fun save(element: Element): Int {
         check(elements.size < 65000) { "页面节点过多" }
         elements.add(element)
@@ -133,7 +136,11 @@ internal class RuleHost(private val session: Requests, var image: ByteArray? = n
     }
 
     private suspend fun async(op: String, args: JSONArray): Any? = when (op) {
-        "http.request" -> session.http(args.getJSONObject(0))
+        "http.request" -> session.http(args.getJSONObject(0)).also { result ->
+            // Keep only the genre text from the already parsed work, never the raw response.
+            if(args.getJSONObject(0).optString("url").startsWith("https://xapi.xinmanhua.net/worksinfos/"))
+                workCategories=result.optJSONObject("body")?.optJSONObject("data")?.optJSONObject("attributes")?.optString("workscate")
+        }
         "sleep" -> delay(args.getLong(0).coerceIn(0L, 5000L)).let { null }
         "storage.get" -> session.storage[args.getString(0)]
         "storage.set" -> {

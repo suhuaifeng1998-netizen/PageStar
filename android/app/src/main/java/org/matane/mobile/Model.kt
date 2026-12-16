@@ -24,7 +24,7 @@ data class ReaderPrefs(
 )
 data class Position(val chapterUrl:String,val page:Int=0,val offset:Float=0f)
 data class ReaderSession(val book:Book,val chapters:List<Chapter>,val start:Position,val prefs:ReaderPrefs,val volumeKeys:Boolean,val incognito:Boolean,val bookmarks:List<Position>,
-    val defaults:ReaderPrefs=ReaderPrefs(),val customized:Boolean=false,val prefetchPages:Int=20)
+    val defaults:ReaderPrefs=ReaderPrefs(),val customized:Boolean=false,val prefetchPages:Int=20,val favorite:Boolean=false)
 interface ReaderActions {
     val warmSlots:Int get() = 1
     suspend fun pages(chapter:Chapter):List<Page>
@@ -32,7 +32,7 @@ interface ReaderActions {
     fun save(position:Position)
     fun preferences(prefs:ReaderPrefs)
     fun resetPreferences() = Unit
-    fun bookmark(position:Position)
+    fun addToShelf() {}
     fun close()
 }
 interface CatalogEngine {
@@ -70,12 +70,13 @@ data class Preferences(
     val reader:ReaderPrefs=ReaderPrefs(mode=ReadingMode.AUTO),val wifiPreload:Int=20,val mobilePreload:Int=20,
     val pinnedSources:List<String> = emptyList(),
     val imageServer:String="",val imageChannel:Int=0,val autoImage:Boolean=false,
+    val trackUpdates:Boolean=true,
     val jmManual:Boolean=false,
     val discoverFirst:Boolean=false,val discoveryExcluded:List<String> = emptyList(),
     val subscription:String=""
 )
 data class ShelfEntry(val book:Book,val category:String="",val position:Position?=null,val lastRead:Long=0,
-    val favorite:Boolean=false,val bookmarks:List<Position> = emptyList(),val newChapters:Int=0,val privateShelf:Boolean=false,
+    val trackingPaused:Boolean=false,val favorite:Boolean=false,val bookmarks:List<Position> = emptyList(),val newChapters:Int=0,val privateShelf:Boolean=false,
     val latest:String="",val updatedAt:Long=0,val chapterNames:Map<String,String> = emptyMap())
 enum class TaskStatus { QUEUED,RUNNING,PAUSED,FAILED,DONE }
 data class Download(val book:Book,val chapter:Chapter,val status:TaskStatus,val done:Int=0,val total:Int=0,val error:String="")
@@ -86,7 +87,7 @@ data class AppState(
     val bookCaches:List<BookCache> = emptyList(),
     val cachePath:String="",val cachedPages:Int=0,val cachedCovers:Int=0,val cacheBusy:Boolean=false,
     val routes:Map<String,List<String>> = emptyMap(),
-    val searchSourceId:String?=null,
+    val searchSourceId:String?=null,val searchScope:Set<String>?=null,val authorOnly:Boolean=false,
     val prefs:Preferences=Preferences(),val sources:List<Source> = emptyList(),
     val shelf:List<ShelfEntry> = emptyList(),val downloads:List<Download> = emptyList(),
     val categories:List<String> = emptyList(),val cacheBytes:Long=0,val refreshing:Boolean=false,
@@ -111,6 +112,7 @@ interface AppActions {
     fun installUpdates(uri:android.net.Uri)
     fun settings(value:Preferences)
     fun search(query:String,source:Source?=null)
+    fun searchScoped(query:String,sourceIds:Set<String>?,authorOnly:Boolean)
     fun stopSearch()
     fun clearQueries()
     suspend fun browse(source:Source,page:Int):List<Book>
@@ -122,6 +124,8 @@ interface AppActions {
     fun deleteCategory(name:String)
     fun read(details:Details,start:Position)
     fun refresh()
+    fun refreshPrivate()
+    fun track(book:Book,enabled:Boolean)
     fun markSeen(book:Book)
     fun download(details:Details,chapters:List<Chapter>)
     fun pause(item:Download)
@@ -129,7 +133,6 @@ interface AppActions {
     fun remove(item:Download)
     fun removeHistory(book:Book)
     fun clearHistory()
-    fun removeBookmark(book:Book,position:Position)
-    fun clearCache()
+    fun clearCache(keepShelf:Boolean=true)
     fun dismissError()
 }

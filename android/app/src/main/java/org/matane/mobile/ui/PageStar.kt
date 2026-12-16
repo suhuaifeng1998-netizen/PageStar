@@ -81,18 +81,19 @@ internal fun ShelfBackdrop(modifier:Modifier) {
 }
 
 @Composable
-internal fun ShelfBrand(count:Int, actions:@Composable RowScope.()->Unit) {
-    Row(Modifier.fillMaxWidth().heightIn(min=76.dp).padding(start=14.dp,end=4.dp),
+internal fun ShelfBrand(count:Int,privateOpen:Boolean=false, actions:@Composable RowScope.()->Unit) {
+    val wide=androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp>=840
+    Row(Modifier.fillMaxWidth().heightIn(min=if(wide)88.dp else 76.dp).padding(start=if(wide)22.dp else 14.dp,end=if(wide)14.dp else 4.dp),
         verticalAlignment=Alignment.CenterVertically) {
-        if(count>0) {
+        if(count>0 && !privateOpen) {
             Image(painterResource(R.drawable.star_book),null,Modifier.size(36.dp))
             Spacer(Modifier.width(8.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text("书架",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold)
+            Text(if(privateOpen)"隐私分组" else "书架",style=MaterialTheme.typography.titleLarge,fontWeight=FontWeight.Bold,maxLines=1)
             Caption("共 $count 部")
         }
-        actions()
+        Row(horizontalArrangement=Arrangement.spacedBy(if(wide)8.dp else 0.dp),verticalAlignment=Alignment.CenterVertically){actions()}
     }
 }
 
