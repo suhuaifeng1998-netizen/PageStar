@@ -78,5 +78,45 @@
         "appVersion": "1.2.0"
       }
     }
+  },
+  {
+    "serial": 1797386754,
+    "android": {
+      "file": "PageStar.apk",
+      "size": 18447629,
+      "sha256": "49b263762feab8e30512f98d05ca4bb1d40367698c36d50a3dfd1cc05c00ea4b",
+      "release": "android-v1.10.1",
+      "version": "1.10.1",
+      "versionCode": 13,
+      "notes": "优化状态栏、阅读工具栏和网络线路选择。"
+    },
+    "windows": {
+      "file": "PageStar-Setup.exe",
+      "size": 133012962,
+      "sha256": "17908afd6212d6998d8b0a0497cc817cae03af3b9c9f1f31a98ecc1b3d131a88",
+      "release": "windows-v1.2.0",
+      "version": "1.2.0",
+      "notes": "支持在线检查更新和签名校验。"
+    },
+    "resources": {
+      "android": {
+        "file": "android-resources.zip",
+        "size": 236204,
+        "sha256": "3bebce5fa2526b499516a9ddeccc39490c889cdb54ab8553dd9975c4058668a5",
+        "release": "resources-2026121601",
+        "revision": 2026121601,
+        "tree": "4bb966db41d75a1d6a1c49a5dc1f74e3e74085f455c51e5e9ad0640a8d03720e",
+        "versionCode": 13
+      },
+      "desktop": {
+        "file": "desktop-resources.zip",
+        "size": 405971,
+        "sha256": "c4e2bca76f06d0a22a3ec7ab35c7a8fa6fbc99f2726db39b50553374f5572297",
+        "release": "resources-2026121501",
+        "revision": 2026121501,
+        "tree": "fa759a25a0ed1b3df592d19b8338c07f50b8575de70216c7da267e6eeec08add",
+        "appVersion": "1.2.0"
+      }
+    }
   }
 ]

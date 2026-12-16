@@ -3,12 +3,12 @@
   "resources": {
     "android": {
       "file": "android-resources.zip",
-      "size": 234750,
-      "sha256": "8f6f0b9f033ef686f0a193cf63058fca12d94db706a9b7eeb77fca77498c8f74",
-      "release": "resources-2026121501",
-      "revision": 2026121501,
-      "tree": "2f2c71687845f2dbd55fa4c446913810424acf84ef43a96a402a6586d3123e23",
-      "versionCode": 11
+      "size": 236204,
+      "sha256": "3bebce5fa2526b499516a9ddeccc39490c889cdb54ab8553dd9975c4058668a5",
+      "release": "resources-2026121601",
+      "revision": 2026121601,
+      "tree": "4bb966db41d75a1d6a1c49a5dc1f74e3e74085f455c51e5e9ad0640a8d03720e",
+      "versionCode": 13
     },
     "desktop": {
       "file": "desktop-resources.zip",
@@ -20,15 +20,15 @@
       "appVersion": "1.2.0"
     }
   },
-  "serial": 1797321787,
+  "serial": 1797386754,
   "android": {
     "file": "PageStar.apk",
-    "size": 18431245,
-    "sha256": "bd1ea4ae00e0749388d4b82f159effce48cdcb3953a5cfa0bec3f92eb022cde0",
-    "release": "android-v1.10.0",
-    "version": "1.10.0",
-    "versionCode": 12,
-    "notes": "优化浏览、分类筛选和列表加载。"
+    "size": 18447629,
+    "sha256": "49b263762feab8e30512f98d05ca4bb1d40367698c36d50a3dfd1cc05c00ea4b",
+    "release": "android-v1.10.1",
+    "version": "1.10.1",
+    "versionCode": 13,
+    "notes": "优化状态栏、阅读工具栏和网络线路选择。"
   },
   "windows": {
     "file": "PageStar-Setup.exe",
