@@ -1,5 +1,6 @@
 package org.matane.mobile.routes
 
+import org.matane.mobile.providers.JmConfig
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.time.LocalDateTime
@@ -23,6 +24,14 @@ internal data class Scan(
     val pending: Set<String> = emptySet(),
     val results: Map<String,RouteCheck> = emptyMap(),
 ) {
+    fun preferred(current:String?=null):String? {
+        if(running || stopped) return null
+        val valid=results.filterValues { it.usable }
+        val fastest=valid.values.minOfOrNull { it.elapsedMs } ?: return null
+        // A small difference is usually jitter. Prefer richer API catalogs within that window.
+        return valid.entries.filter { it.value.elapsedMs <= fastest+150 }
+            .minWithOrNull(compareBy({it.key !in JmConfig.hosts},{it.key!=current},{it.value.elapsedMs},{it.key}))?.key
+    }
     val passed get() = results.values.count { it.usable }
     fun status(host: String): String {
         val value = results[host]
@@ -50,12 +59,16 @@ internal class RouteMonitor : ViewModel() {
     private val mutable = MutableStateFlow(Scan())
     val state = mutable.asStateFlow()
     private var job: Job? = null
-    fun start(hosts: List<String>, deep:Boolean=false, probe: suspend (String) -> RouteCheck = ::probeRoute) {
+    fun invalidate() {
+        job?.cancel()
+        mutable.value=Scan()
+    }
+    fun start(hosts: List<String>, deep:Boolean=false, finished:(Scan)->Unit={}, probe: suspend (String) -> RouteCheck = ::probeRoute) {
         job?.cancel()
         val now = LocalDateTime.now().format(DateTimeFormatter.ofPattern("MM-dd HH:mm:ss"))
         mutable.value = Scan(time = now, running = true, deep=deep)
         job = viewModelScope.launch {
-            val slots = Semaphore(3)
+            val slots = Semaphore(if(!deep && hosts.any { it in JmConfig.hosts }) 7 else 3)
             coroutineScope {
                 for (host in hosts.distinct()) launch {
                     slots.withPermit {
@@ -70,6 +83,7 @@ internal class RouteMonitor : ViewModel() {
             }
             ensureActive()
             mutable.update { it.copy(running = false) }
+            finished(mutable.value)
         }
     }
 

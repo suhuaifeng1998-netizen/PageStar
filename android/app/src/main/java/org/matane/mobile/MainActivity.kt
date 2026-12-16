@@ -74,8 +74,10 @@ class MainActivity:ComponentActivity(){
             }
             SideEffect {
                 val controller=androidx.core.view.WindowCompat.getInsetsController(window,window.decorView)
-                controller.isAppearanceLightStatusBars=!dark && session==null
-                controller.isAppearanceLightNavigationBars=!dark && session==null
+                if(session==null) {
+                    controller.isAppearanceLightStatusBars=!dark
+                    controller.isAppearanceLightNavigationBars=!dark
+                }
             }
             MaterialTheme(colorScheme=colors) {
                 Surface(Modifier.fillMaxSize()) {

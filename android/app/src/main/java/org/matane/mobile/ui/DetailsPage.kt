@@ -131,7 +131,6 @@ internal fun DetailsPage(initial: Book, data: AppState, actions: AppActions, bac
                             Text(data.sourceName(book), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                             if (book.sourceId==JM_ID) Caption("JM"+book.url.substringAfterLast('/'))
                             book.category?.takeIf{it.isNotBlank()}?.let{Caption(it,lines=2)}
-                            if (data.sources.any { it.id == book.sourceId && it.adult }) Tag("18+", warning = true)
                             if (entry?.favorite == true) Tag(entry.category.ifEmpty { "未分类" })
                             OutlinedButton({ actions.openSourcePicker(book, entry?.position) }) {
                                 Icon(Icons.Rounded.SwapHoriz, null, Modifier.size(18.dp))

@@ -30,15 +30,21 @@ import org.matane.mobile.BuildConfig
 import org.matane.mobile.R
 
 @Composable
+internal fun shelfTint() = MaterialTheme.colorScheme.primary.copy(
+    alpha=if(MaterialTheme.colorScheme.surface.luminance()<.35f) .12f else .095f
+)
+
+@Composable
 internal fun ShelfBackdrop(modifier:Modifier) {
     val palette=MaterialTheme.colorScheme
     val ink=palette.primary
+    val topTint=shelfTint()
     val dark=palette.surface.luminance()<.35f
     Box(modifier.clipToBounds().drawWithCache {
         val w=size.width
         val h=size.height
         val unit=minOf(w,540.dp.toPx())
-        val base=Brush.verticalGradient(listOf(ink.copy(alpha=if(dark) .12f else .095f),
+        val base=Brush.verticalGradient(listOf(topTint,
             Color.Transparent),endY=minOf(h*.55f,260.dp.toPx()))
         val glow=Brush.radialGradient(listOf(ink.copy(alpha=if(dark) .14f else .10f),Color.Transparent),
             center=Offset(w-unit*.19f,h-unit*.16f),radius=unit*.64f)

@@ -30,7 +30,7 @@ internal suspend fun probeRoute(host: String): RouteCheck = withContext(Dispatch
     val start = System.nanoTime()
     val reason = try {
         // Bound the whole operation, including DNS, even if the system resolver is slow to return.
-        val result = withTimeoutOrNull(13_000) { RouteProbe.check(host) }
+        val result = withTimeoutOrNull(4_000) { RouteProbe.check(host) }
         if (result == null) "连接超时" else null
     } catch (cancelled: CancellationException) {
         throw cancelled
@@ -45,16 +45,15 @@ internal object RouteProbe {
     private val independent = setOf("www.manwatw.cc","www.manwamh5.com")
     private val hosts = setOf(
         "18comic.vip", "jmcomic-zzz.one", "jmcomic-zzz.org",
-        "comic18j-fufi.com", "comic18j-bubu.com", "comic18j-kiki.com",
     )
     private const val MAX_BYTES = 3L * 1024 * 1024
     private class Rejected(val reason: String) : IOException(reason)
 
     private val client by lazy {
         OkHttpClient.Builder()
-            .connectTimeout(8, TimeUnit.SECONDS)
-            .readTimeout(10, TimeUnit.SECONDS)
-            .callTimeout(12, TimeUnit.SECONDS)
+            .connectTimeout(3, TimeUnit.SECONDS)
+            .readTimeout(4, TimeUnit.SECONDS)
+            .callTimeout(4, TimeUnit.SECONDS)
             .dns(object : Dns {
                 override fun lookup(hostname: String) = Dns.SYSTEM.lookup(hostname)
                     .filter(::publicAddress).ifEmpty { throw Rejected("域名指向本地地址") }
@@ -90,7 +89,7 @@ internal object RouteProbe {
 
     suspend fun check(host: String) {
         if(host in JmConfig.hosts) {
-            check(Jinman(host).list("latest",1).isNotEmpty())
+            check(Jinman(host).list("top",1).isNotEmpty())
             return
         }
         val path=when(host) {

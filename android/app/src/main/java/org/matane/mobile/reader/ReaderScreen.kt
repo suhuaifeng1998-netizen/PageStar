@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -121,12 +122,23 @@ private fun ReaderContent(session: ReaderSession, actions: ReaderActions, onSour
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val window = LocalActivity.current?.window
+    val controlsVisible = toolbar || panel != null || status.failed
+    val showChrome by rememberUpdatedState(controlsVisible)
+    val lightHeader = MaterialTheme.colorScheme.surface.luminance() > .5f
+    LaunchedEffect(window,controlsVisible,lightHeader) {
+        window?.let {
+            val bars = WindowCompat.getInsetsController(it,it.decorView)
+            bars.isAppearanceLightStatusBars = controlsVisible && lightHeader
+            bars.isAppearanceLightNavigationBars = controlsVisible && lightHeader
+            if(controlsVisible) bars.show(WindowInsetsCompat.Type.systemBars())
+            else bars.hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
     DisposableEffect(window, view, lifecycle) {
         val type = WindowInsetsCompat.Type.systemBars()
         val bars = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
         val previous = bars?.systemBarsBehavior
         bars?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        bars?.hide(type)
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE) {
                 view.prefetchEnabled(false)
@@ -134,7 +146,7 @@ private fun ReaderContent(session: ReaderSession, actions: ReaderActions, onSour
             }
             if (event == Lifecycle.Event.ON_RESUME) {
                 view.prefetchEnabled(true)
-                bars?.hide(type)
+                if(showChrome) bars?.show(type) else bars?.hide(type)
             }
         }
         lifecycle.addObserver(observer)

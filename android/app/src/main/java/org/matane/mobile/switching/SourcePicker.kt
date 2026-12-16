@@ -114,7 +114,6 @@ private fun CandidateList(
                     }
                 },
             ) {
-                if (hit.source.adult) Tag("18+", warning = true)
                 Icon(Icons.Rounded.ChevronRight, "查看目录")
             }
         }

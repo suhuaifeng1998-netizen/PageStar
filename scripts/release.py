@@ -24,11 +24,11 @@ if module in ('all','android'):
 if module in ('all','windows'):
     assert tuple(map(int,wv.split('.')))>tuple(map(int,m.get('windows',{}).get('version','0').split('.')))
     m['windows']=dict(**info('PageStar-Setup.exe','windows-v'+wv),version=wv,notes=os.getenv('PAGESTAR_NOTES','支持在线检查更新和签名校验。'))
-if module in ('all','resources'):
+if module in ('all','resources') or (module=='android' and len(sys.argv)>3 and int(sys.argv[3])>0):
     revision=int(sys.argv[3])
     assert revision>m['resources'].get('android',{}).get('revision',0)
     tag='resources-'+str(revision)
-    for system in ['android','desktop']:
+    for system in (['android'] if module=='android' else ['android','desktop']):
         base=root/'resources'/system
         if system=='android':base=base/'sources'
         file=system+'-resources.zip'

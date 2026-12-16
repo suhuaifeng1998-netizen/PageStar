@@ -58,7 +58,7 @@ internal fun SourceCenter(data:AppState,actions:AppActions,close:()->Unit) {
                     for(s in data.sources){
                         HorizontalDivider()
                         Text(s.name,style=MaterialTheme.typography.titleSmall)
-                        Caption(if(s !in active)"请先手动选线" else scan.status(s.id),lines=4)
+                        Caption(if(s !in active)"请先打开来源选择线路" else scan.status(s.id),lines=4)
                         if(s.id.startsWith("import/")){
                             TextButton(onClick={app.imports.install(null,s.id);actions.reloadSources()},enabled=!scan.running){Text("移除自定义规则")}
                         }
@@ -91,7 +91,7 @@ private fun ImportPanel(data:AppState,actions:AppActions) {
     val pick=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
         uri?.let{inspect{RuleImport.file(app,it)}}
     }
-    Text("支持简单 HTTPS 网页规则，自动识别已适配来源。不执行第三方脚本。自定义源按成人来源管理，核对关键词、封面、目录、完整首章和另一章首页后才保存。会使用网络流量。",style=MaterialTheme.typography.bodySmall)
+    Text("支持简单 HTTPS 网页规则，自动识别已适配来源。不执行第三方脚本。核对关键词、封面、目录、完整首章和另一章首页后才保存。会使用网络流量。",style=MaterialTheme.typography.bodySmall)
     OutlinedButton({pick.launch(arrayOf("*/*"))},enabled=!busy){Text("选择 JSON 文件")}
     OutlinedTextField(link,{link=it.trim()},label={Text("HTTPS 订阅地址")},singleLine=true,enabled=!busy)
     Row {

@@ -47,7 +47,9 @@ class MobileStore(private val context:Context) {
     private val settingsKey = stringPreferencesKey("prefs-v1")
     val preferences = context.preferences.data.map { values ->
         val raw = values[settingsKey]
-        val prefs = raw?.decode<Preferences>() ?: Preferences()
+        val stored = raw?.decode<Preferences>() ?: Preferences()
+        val prefs = stored.copy(adult=true,selectedRoutes=if(stored.selectedRoutes[JM_ID]?.startsWith("comic18j-")==true)stored.selectedRoutes-JM_ID else stored.selectedRoutes,
+            jmManual=stored.jmManual && stored.selectedRoutes[JM_ID]?.startsWith("comic18j-")!=true)
         // Only migrate the old global single-page default. The per-book rows are independent.
         if (raw != null && prefs.reader.mode == ReadingMode.SINGLE &&
             !com.google.gson.JsonParser.parseString(raw).asJsonObject.has("pinnedSources"))

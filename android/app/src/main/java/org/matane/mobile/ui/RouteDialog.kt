@@ -3,6 +3,12 @@ package org.matane.mobile.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Build
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -37,15 +43,77 @@ private fun routeLabel(host: String) = when (host) {
     "18comic.vip" -> "国际"
     "jmcomic-zzz.one" -> "东南亚 1"
     "jmcomic-zzz.org" -> "东南亚 2"
-    "comic18j-fufi.com" -> "内地"
-    "comic18j-bubu.com" -> "分流 1"
-    "comic18j-kiki.com" -> "分流 2"
     "manwauc.cc" -> "主站"
     "manwaue.cc" -> "防走失"
     "manwa.me" -> "漫蛙 AI"
     "www.manwatw.cc" -> "TW"
     "www.manwamh5.com" -> "漫画"
     else -> if (host in JmConfig.hosts) "API" else "线路"
+}
+
+private fun applyBest(scan:Scan, prefs:Preferences, actions:AppActions) {
+    if(prefs.jmManual)return
+    val current=prefs.selectedRoutes[JM_ID]
+    val winner=scan.preferred(current) ?: return
+    if(winner!=current)actions.useAutoRoute(winner)
+}
+
+// Re-probe only while browsing this catalog. A reader or detail screen keeps its route.
+@Composable
+internal fun AutoRoutes(data:AppState,actions:AppActions){
+    val hosts=data.routes[JM_ID].orEmpty()
+    if(hosts.isEmpty() || data.prefs.jmManual)return
+    val monitor=viewModel<RouteMonitor>(key="monitor-$JM_ID")
+    val latest by rememberUpdatedState(data.prefs)
+    val manager=requireNotNull(LocalContext.current.getSystemService(ConnectivityManager::class.java))
+    val lifecycle=LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(manager,lifecycle,hosts){
+        val scope=CoroutineScope(SupervisorJob()+Dispatchers.Main.immediate)
+        var pending:Job?=null
+        var resumed=false
+        var last:String?=null
+        fun schedule(force:Boolean=false){
+            if(!resumed)return
+            val n=manager.activeNetwork
+            val caps=n?.let(manager::getNetworkCapabilities)
+            val signature="$n/${caps?.hasTransport(NetworkCapabilities.TRANSPORT_VPN)}/${n?.let(manager::getLinkProperties)?.dnsServers}"
+            if(!force && last==signature)return
+            last=signature
+            monitor.invalidate()
+            pending?.cancel()
+            if(n==null)return
+            pending=scope.launch{
+                delay(350)
+                if(!latest.jmManual && !monitor.state.value.running){
+                    monitor.start(hosts,finished={scan->
+                        if(manager.activeNetwork==n && resumed)applyBest(scan,latest,actions)
+                    })
+                }
+            }
+        }
+        val callback=object:ConnectivityManager.NetworkCallback(){
+            override fun onAvailable(network:Network){scope.launch{schedule()}}
+            override fun onLost(network:Network){scope.launch{schedule()}}
+            override fun onCapabilitiesChanged(network:Network, caps:NetworkCapabilities){scope.launch{schedule()}}
+            override fun onLinkPropertiesChanged(network:Network, links:android.net.LinkProperties){scope.launch{schedule()}}
+        }
+        val observer=LifecycleEventObserver{_,event->
+            when(event){
+                Lifecycle.Event.ON_RESUME->{resumed=true;schedule(true)}
+                Lifecycle.Event.ON_PAUSE->{resumed=false;pending?.cancel();monitor.stop()}
+                else->Unit
+            }
+        }
+        manager.registerDefaultNetworkCallback(callback)
+        lifecycle.addObserver(observer)
+        onDispose{
+            resumed=false
+            lifecycle.removeObserver(observer)
+            manager.unregisterNetworkCallback(callback)
+            scope.cancel()
+            monitor.stop()
+        }
+    }
 }
 
 @Composable
@@ -58,6 +126,18 @@ internal fun RouteButton(source: Source, data: AppState, actions: AppActions) {
         val monitor = viewModel<RouteMonitor>(key = "monitor-${source.id}")
         val scan by monitor.state.collectAsStateWithLifecycle()
         val context = LocalContext.current.applicationContext
+        val latest by rememberUpdatedState(data.prefs)
+        DisposableEffect(monitor){
+            onDispose { if(monitor.state.value.running)monitor.stop() }
+        }
+        val manager=requireNotNull(context.getSystemService(ConnectivityManager::class.java))
+        fun runCheck(){
+            val network=manager.activeNetwork
+            monitor.start(hosts,finished={ scan->
+                if(network!=manager.activeNetwork)monitor.invalidate()
+                else if(source.id==JM_ID)applyBest(scan,latest,actions)
+            })
+        }
         RouteDialog(source.name, hosts, data.prefs.chosenRoute(source.id, data.routes), scan,
             deep = { monitor.start(hosts,true) { host ->
                 val isolated=ManualRoutes(SourceEngine(context))
@@ -65,10 +145,17 @@ internal fun RouteButton(source: Source, data: AppState, actions: AppActions) {
                 isolated.verify(source,if(source.id==JM_ID)"office" else "恋爱")
             } },
             settings = if(source.id==JM_ID) data.prefs else null, save=actions::settings,
-            check = { monitor.start(hosts) }, stop = monitor::stop, close = { open = false },
+            automatic=if(source.id==JM_ID)({ enabled->
+                monitor.stop()
+                actions.settings(latest.copy(jmManual=!enabled))
+                if(enabled)runCheck()
+            }) else null,
+            check = { runCheck() }, stop = monitor::stop, close = { open = false },
             choose = { host ->
                 if (host in hosts) {
-                    actions.settings(data.prefs.copy(selectedRoutes = data.prefs.selectedRoutes + (source.id to host)))
+                    monitor.stop()
+                    actions.settings(latest.copy(jmManual=source.id==JM_ID || latest.jmManual,
+                        selectedRoutes=latest.selectedRoutes+(source.id to host)))
                     open = false
                 }
             })
@@ -79,7 +166,7 @@ internal fun RouteButton(source: Source, data: AppState, actions: AppActions) {
 internal fun RouteDialog(
     name: String, hosts: List<String>, current: String?, scan: Scan,
     check: () -> Unit, stop: () -> Unit, close: () -> Unit, choose: (String) -> Unit,
-    deep:(()->Unit)?=null,settings:Preferences?=null,save:(Preferences)->Unit={},
+    automatic:((Boolean)->Unit)?=null,deep:(()->Unit)?=null,settings:Preferences?=null,save:(Preferences)->Unit={},
 ) {
     val context = LocalContext.current
     val colors = MaterialTheme.colorScheme
@@ -99,6 +186,10 @@ internal fun RouteDialog(
                     IconButton(close) { Icon(Icons.Rounded.Close, "关闭线路面板") }
                 }
                 if (pictures && settings!=null) ImageOptions(settings,save) else {
+                if(settings!=null && automatic!=null) Row(Modifier.padding(horizontal=22.dp),verticalAlignment=Alignment.CenterVertically){
+                    Text(if(settings.jmManual)"手动锁定" else "自动优选",Modifier.weight(1f))
+                    Switch(!settings.jmManual,automatic,Modifier.testTag("auto-route"))
+                }
                 if(deep!=null) Row(Modifier.padding(horizontal=18.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
                     FilterChip(!isDeep,{isDeep=false},{Text("快速检测")},enabled=!scan.running)
                     FilterChip(isDeep,{isDeep=true},{Text("深度检测")},enabled=!scan.running)
@@ -106,7 +197,8 @@ internal fun RouteDialog(
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp)) {
                     Text(
                         if(isDeep) "将逐条搜索并试读公开章节，消耗少量流量。不会改变当前线路。"
-                        else "检测热门列表，章节可读性需另行确认。更换 VPN 节点后请重新检测。",
+                        else if(settings?.jmManual==false) "按当前网络并行检测热门列表，速度接近时优先 API。点选线路可手动锁定。"
+                        else "检测热门列表，保留手动选择。切换网络后可重新检测。",
                         Modifier.padding(horizontal = 6.dp, vertical = 4.dp), style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant,
                     )
@@ -125,7 +217,11 @@ internal fun RouteDialog(
                     }
                     if (scan.running) LinearProgressIndicator(progress = { count.toFloat() / hosts.size }, modifier = Modifier.fillMaxWidth())
                     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        hosts.forEach { host ->
+                        hosts.sortedBy { host -> when {
+                            scan.running -> 0L
+                            scan.results[host]?.usable==true -> scan.results.getValue(host).elapsedMs
+                            else -> Long.MAX_VALUE
+                        } }.forEach { host ->
                             val selected = host == current
                             val status = scan.results[host]
                             Surface(
@@ -147,7 +243,7 @@ internal fun RouteDialog(
                                                 color = colors.onSecondaryContainer)
                                         }
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Caption(routeLabel(host))
+                                            Caption(routeLabel(host)+if(host==scan.preferred(current))" · 推荐" else "")
                                             Text(scan.status(host), style = MaterialTheme.typography.bodySmall,
                                                 color = when (status?.usable) {
                                                     true -> colors.primary
@@ -160,7 +256,8 @@ internal fun RouteDialog(
                             }
                         }
                     }
-                    Caption("点选后保存线路并参与全局搜索，检测不会自动换线。", Modifier.padding(6.dp), lines = 3)
+                    if(!scan.running && !scan.stopped && count>0 && scan.passed==0)
+                        Caption("当前网络暂无可用线路，已保留原选择。",Modifier.padding(6.dp),lines=2)
                 }
                 HorizontalDivider()
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,

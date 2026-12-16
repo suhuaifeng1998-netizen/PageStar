@@ -302,42 +302,6 @@
       "manualTest": true
     },
     {
-      "id": "jinman/zh",
-      "name": "禁漫天堂",
-      "key": "zh",
-      "bundle": "jinman",
-      "lang": "zh",
-      "adult": true,
-      "sha": "148f1ed7e1fdbc9ef54c09bfe9dad96183edfac1f069a4c45e488f92d8e9d29a",
-      "interval": 750,
-      "route": "comic18j-fufi.com",
-      "manualTest": true
-    },
-    {
-      "id": "jinman/zh",
-      "name": "禁漫天堂",
-      "key": "zh",
-      "bundle": "jinman",
-      "lang": "zh",
-      "adult": true,
-      "sha": "148f1ed7e1fdbc9ef54c09bfe9dad96183edfac1f069a4c45e488f92d8e9d29a",
-      "interval": 750,
-      "route": "comic18j-bubu.com",
-      "manualTest": true
-    },
-    {
-      "id": "jinman/zh",
-      "name": "禁漫天堂",
-      "key": "zh",
-      "bundle": "jinman",
-      "lang": "zh",
-      "adult": true,
-      "sha": "148f1ed7e1fdbc9ef54c09bfe9dad96183edfac1f069a4c45e488f92d8e9d29a",
-      "interval": 750,
-      "route": "comic18j-kiki.com",
-      "manualTest": true
-    },
-    {
       "id": "manwa-screenshot-zh-local/main",
       "bundle": "manwa-screenshot-zh-local",
       "key": "main",

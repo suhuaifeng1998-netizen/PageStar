@@ -244,9 +244,6 @@ internal fun Settings(data: AppState, actions: AppActions) {
                 },
                 { Icon(Icons.Rounded.FolderOpen, null) },
             )
-            Toggle("显示成人来源", "关闭后隐藏标有 18+ 的来源及其作品", prefs.adult) {
-                actions.settings(prefs.copy(adult = it))
-            }
         }
         items(sources, key = Source::id) { source ->
             Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {

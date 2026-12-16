@@ -70,6 +70,7 @@ data class Preferences(
     val reader:ReaderPrefs=ReaderPrefs(mode=ReadingMode.AUTO),val wifiPreload:Int=20,val mobilePreload:Int=20,
     val pinnedSources:List<String> = emptyList(),
     val imageServer:String="",val imageChannel:Int=0,val autoImage:Boolean=false,
+    val jmManual:Boolean=false,
     val discoverFirst:Boolean=false,val discoveryExcluded:List<String> = emptyList(),
     val subscription:String=""
 )
@@ -101,6 +102,7 @@ interface AppActions {
         return SearchBatch(books,books.isNotEmpty())
     }
     fun clearDiscovery() {}
+    fun useAutoRoute(host:String) {}
     fun moreSearch() {}
     fun sections(source:Source):List<ShelfLink> = emptyList()
     suspend fun browseSection(source:Source,key:String,page:Int)=browse(source,page)

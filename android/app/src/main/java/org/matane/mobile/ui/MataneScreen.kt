@@ -105,6 +105,8 @@ private fun Home(state: AppState, actions: AppActions) {
         bookCaches = state.bookCaches.map { if(it.key in privateKeys) it.copy(title="",sourceId="") else it })
     val chosen = selected?.takeUnless { it.sourceId in hidden }
     val source = visible.find { it.id == sourceId }
+    if (LocalHomeActive.current && source?.id==JM_ID && chosen==null && tab==Tab.Browse)
+        AutoRoutes(data,actions)
     val catalog = viewModel<CatalogSession>()
     fun switch(target: Tab) {
         selected = null
@@ -137,6 +139,11 @@ private fun Home(state: AppState, actions: AppActions) {
     val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout)
     val hinge = currentHinge(safe)
     Surface(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize()) {
+            if(tab==Tab.Shelf && chosen==null && data.shelf.any { it.favorite }) {
+                Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(safe).background(shelfTint()))
+            }
+        }
         BoxWithConstraints(Modifier.windowInsetsPadding(safe)) {
             val layout = paneLayout(maxWidth.value, maxHeight.value, hinge)
             val split = layout.split

@@ -83,7 +83,6 @@ internal fun BookGrid(
                     Box {
                         Cover(book, actions, Modifier.fillMaxWidth(),paid=group.any { it.hasPaidChapters() })
                         if (ranked) RankBadge(index) else if (badge != null) Tag(badge, Modifier.padding(6.dp))
-                        if (source?.adult == true) Tag("18+", Modifier.align(Alignment.BottomEnd).padding(6.dp), true)
                         if (selected.isNotEmpty()) {
                             Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = if (checked) .38f else .12f)))
                             Icon(
@@ -332,7 +331,6 @@ internal fun Sources(data: AppState, actions: AppActions, active: String?, open:
                         }
                     },
                 ) {
-                    if (source.adult) Tag("18+", warning = true)
                     RouteButton(source, data, actions)
                     if (data.searchable(source)) IconButton({ search(source) }) { Icon(Icons.Rounded.Search, "搜索${source.name}") }
                     IconButton({
@@ -400,6 +398,7 @@ internal fun SourceBooks(
             val info=when(source.id) {
                 MANWA_ID -> "主站和防走失共用一个书库。选线后可搜索，推荐输入两个字以上。"
                 "manwatw-zh-local/zh","manwamh5-zh-local/zh" -> "实验入口，部分网络下可能无法访问列表或正文。"
+                JM_ID -> if(data.prefs.jmManual)"点击线路选择可用节点。" else "已启用自动优选。可点击线路查看检测结果或手动选择。"
                 else -> "可先一键检测，选定线路后再加载作品。"
             }
             Notice(Icons.Rounded.NetworkCheck, "请先选择线路", info)

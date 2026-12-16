@@ -50,7 +50,6 @@ private fun Strip(title:String,groups:List<List<Book>>,data:AppState,actions:App
                         Box {
                             Cover(book,actions,Modifier.fillMaxWidth(),paid=group.any{it.hasPaidChapters()})
                             if(rank) RankBadge(index)
-                            if(data.sources.any{it.id==book.sourceId && it.adult})Tag("18+",Modifier.align(Alignment.BottomEnd).padding(4.dp),true)
                         }
                         Text(book.title,Modifier.padding(top=6.dp),style=MaterialTheme.typography.titleSmall,maxLines=2,overflow=TextOverflow.Ellipsis)
                         Caption(if(group.size>1)"${data.sourceName(book)} · ${group.size} 个来源" else data.sourceName(book))
@@ -108,7 +107,6 @@ internal fun SourceHomePage(source:Source,data:AppState,actions:AppActions,pages
     BackHandler(LocalHomeActive.current && canBack && active!=null){up()}
     Column(Modifier.fillMaxSize()){
         Heading(source.name,route,::up){
-            if(source.adult && route==null)Tag("18+",warning=true)
             RouteButton(source,data,actions)
             if(links.isNotEmpty())IconButton({ refresh++ }){Icon(Icons.Rounded.Refresh,"刷新当前栏目")}
         }
@@ -227,7 +225,6 @@ private fun Discover(data:AppState,actions:AppActions,select:(Book)->Unit){
                 },verticalAlignment=Alignment.CenterVertically){
                     Checkbox(enabled,null,Modifier.padding(12.dp))
                     Text(source.name,Modifier.weight(1f))
-                    if(source.adult)Tag("18+",warning=true)
                 }
             }
         }

@@ -92,6 +92,11 @@ class LibraryModel(application:Application):AndroidViewModel(application),AppAct
         perform {files.stats.collect { stats->live.update{it.copy(cacheBytes=stats.bytes,cachedPages=stats.pages,cachedCovers=stats.covers,bookCaches=stats.books)} }}
         perform {files.trimCache()}
     }
+    override fun useAutoRoute(host:String) {
+        val prefs=live.value.prefs
+        if(prefs.jmManual || active.value!=null || host !in engine.routes[JM_ID].orEmpty())return
+        settings(prefs.copy(selectedRoutes=prefs.selectedRoutes+(JM_ID to host)))
+    }
     override fun settings(value:Preferences) {
         val last=live.value.prefs
         val routesChanged = value.selectedRoutes!=last.selectedRoutes || value.imageServer!=last.imageServer ||
